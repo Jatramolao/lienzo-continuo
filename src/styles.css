@@ -543,6 +543,25 @@ body {
   stroke: var(--seam);
 }
 
+.look-media {
+  display: block;
+  aspect-ratio: 4 / 5;
+  overflow: hidden;
+  border-radius: 2px;
+  background: var(--thumb-paper);
+}
+
+.look-media img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.looks {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
 .template-name {
   font-size: 13px;
   line-height: 1.25;
@@ -660,6 +679,10 @@ input[type="range"]:focus-visible {
 
   .template {
     scroll-snap-align: start;
+  }
+
+  .looks {
+    grid-auto-columns: 96px;
   }
 }
 

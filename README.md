@@ -5,6 +5,7 @@ Editor web gratuito para crear carruseles de Instagram con **continuidad entre d
 - Todo se ejecuta en el navegador. No hay servidor, cuenta ni subida de archivos: **las fotos nunca salen del dispositivo**.
 - Formatos: 1:1 (1080×1080), 4:5 (1080×1350) y 1,91:1 (1080×566), de 1 a 20 diapositivas.
 - Plantillas de celdas con recorte, espacio y esquinas ajustables; capas libres con arrastre, escala y rotación.
+- Looks de color de un toque para todo el carrusel; se aplican también al exportar, sobre el original.
 - Exporta una imagen JPG por diapositiva, o abre la hoja de compartir del móvil.
 
 > "Lienzo continuo" es un nombre provisional.
@@ -27,6 +28,7 @@ npm run build    # comprueba tipos y genera dist/
 | `src/geometry.ts` | Modelo de coordenadas: lienzo continuo, ventanas de corte, encuadre de fotos en celdas. Funciones puras, compartidas por la vista previa y la exportación. |
 | `src/templates.ts` | Plantillas de celdas (funciones puras que devuelven rectángulos). |
 | `src/export.ts` | Renderiza cada diapositiva a su tamaño final; descarga y hoja de compartir. |
+| `src/color/` | Motor de color traído de la app de presets: 7 Looks de un toque (preset + intensidad + Orton/Halación + grano). Se carga solo al elegir un Look. Ver `src/color/README.md`. |
 | `src/App.tsx` | Editor (React + Konva). |
 | `src/ui.tsx` | Piezas de interfaz: marca, borde de película, selector de formato y de plantillas. |
 | `src/styles.css` | Estilo "mesa de luz": tokens de color claro/oscuro, tira de película y diseño adaptable. |

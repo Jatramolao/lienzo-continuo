@@ -30,7 +30,8 @@ Convención: **medido** = comprobado con una prueba o medición en esta sesión;
 | 19 pruebas automáticas (geometría y plantillas) | En verde |
 | Guardar proyectos, deshacer/rehacer | Sin empezar |
 | Texto, fondo editable, formato personalizado | Sin empezar |
-| Ajustes de foto, stickers | Sin empezar |
+| Looks de color (motor de la app de presets, 6-12-2026) | Hecho: un Look para todo el carrusel, vista previa y exportación; motor en carga diferida (+5 KB) |
+| Ajustes de foto por foto, stickers | Sin empezar |
 | Despliegue público | Sin empezar |
 
 ## 3. Rendimiento: línea base y riesgos
