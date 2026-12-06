@@ -106,6 +106,7 @@ body {
 .top {
   grid-area: top;
   display: flex;
+  flex-wrap: wrap;
   align-items: flex-end;
   justify-content: space-between;
   gap: 16px 24px;
@@ -562,6 +563,148 @@ body {
   grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 
+/* ---- Pasos: Color → Carrusel --------------------------------------------- */
+
+.flow {
+  display: inline-flex;
+  flex-shrink: 0;
+  gap: 3px;
+  padding: 3px;
+  border: 1px solid var(--rule-strong);
+  border-radius: 7px;
+  background: var(--surface);
+}
+
+.flow-step {
+  display: flex;
+  flex-shrink: 0;
+  white-space: nowrap;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 14px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--muted);
+  font: 500 14px/1 var(--sans);
+  cursor: pointer;
+}
+
+.flow-num {
+  font-family: var(--mono);
+  font-size: 11px;
+}
+
+.flow-step[aria-current="step"] {
+  background: var(--selected-bg);
+  color: var(--selected-fg);
+}
+
+.segmented-text {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.segmented-text .segment {
+  min-height: 0;
+  justify-content: center;
+  padding: 9px 4px;
+  font-size: 13px;
+}
+
+/* ---- Paso Color ---------------------------------------------------------- */
+
+.color-stage {
+  flex-shrink: 0;
+  position: relative;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 12px;
+  border-radius: 8px;
+  background: var(--film);
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  touch-action: manipulation;
+  cursor: pointer;
+}
+
+.color-photo {
+  display: block;
+  max-width: 100%;
+  max-height: min(68dvh, 760px);
+  width: auto;
+  height: auto;
+  object-fit: contain;
+}
+
+.color-badge {
+  position: absolute;
+  top: 20px;
+  left: 20px;
+  padding: 6px 9px;
+  border-radius: 4px;
+  background: rgba(26, 21, 18, 0.78);
+  color: #fbfcfb;
+  font: 500 11px/1 var(--mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.photo-strip {
+  flex-shrink: 0;
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+}
+
+.photo-chip {
+  flex: 0 0 auto;
+  width: 64px;
+  height: 64px;
+  padding: 0;
+  overflow: hidden;
+  border: 2px solid transparent;
+  border-radius: 6px;
+  background: var(--thumb-paper);
+  cursor: pointer;
+}
+
+.photo-chip[aria-pressed="true"] {
+  border-color: var(--ink);
+}
+
+.photo-chip-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.photo-add {
+  border: 1px dashed var(--rule-strong);
+  color: var(--muted);
+  font: 300 28px/1 var(--sans);
+}
+
+.color-empty {
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+  padding: 48px 28px;
+  border: 1px dashed var(--rule-strong);
+  border-radius: 8px;
+}
+
+.color-empty-title {
+  margin: 0;
+  font-family: var(--display);
+  font-stretch: 120%;
+  font-weight: 700;
+  font-size: 22px;
+}
+
 .template-name {
   font-size: 13px;
   line-height: 1.25;
@@ -698,6 +841,18 @@ input[type="range"]:focus-visible {
 
   .tagline {
     display: none;
+  }
+
+  .top {
+    align-items: center;
+  }
+
+  .color-photo {
+    max-height: 52dvh;
+  }
+
+  .flow-step {
+    padding: 9px 11px;
   }
 
   /* Las acciones finales quedan al alcance del pulgar. */

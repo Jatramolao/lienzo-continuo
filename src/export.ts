@@ -12,7 +12,7 @@ import {
   type Rect,
 } from "./geometry.ts";
 import { decodeOriginal } from "./images.ts";
-import type { LookId } from "./color/looks.ts";
+import type { ColorSettings } from "./color/settings.ts";
 
 export interface ExportedSlide {
   blob: Blob;
@@ -38,8 +38,8 @@ export interface ExportInput {
   preset: PresetId;
   slideCount: number;
   background: string;
-  /** Look de color para todas las fotos; null = sin color. */
-  lookId: LookId | null;
+  /** Ajustes de color para todas las fotos; null = sin color. */
+  color: ColorSettings | null;
 }
 
 const intersectsX = (a: Rect, window: Rect) => a.x < window.x + window.width && a.x + a.width > window.x;
@@ -51,9 +51,9 @@ const intersectsX = (a: Rect, window: Rect) => a.x < window.x + window.width && 
  * decodificados a la vez, aunque una foto panorámica cruce muchos cortes.
  */
 export async function exportSlides(input: ExportInput): Promise<ExportedSlide[]> {
-  const { layers, cells, cellRadius, preset, slideCount, background, lookId } = input;
+  const { layers, cells, cellRadius, preset, slideCount, background, color } = input;
   // El motor de color se carga solo si hay un Look elegido.
-  const color = lookId ? await import("./color/pipeline.ts") : null;
+  const engine = color ? await import("./color/pipeline.ts") : null;
   const { height } = canvasSize(preset, slideCount);
   const windows = sliceWindows(preset, slideCount);
 
@@ -95,8 +95,8 @@ export async function exportSlides(input: ExportInput): Promise<ExportedSlide[]>
       if (!touched.length) continue;
       let original = await decodeOriginal(item.imageId, item.size);
       try {
-        if (color && lookId) {
-          const graded = await color.gradeImage(original, lookId);
+        if (engine && color) {
+          const graded = await engine.gradeImage(original, color);
           original.close();
           original = graded;
         }

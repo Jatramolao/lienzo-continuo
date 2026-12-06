@@ -26,8 +26,8 @@ export interface ImageEntry {
   naturalHeight: number;
   /** Hasta que el estado de la app la referencia, `retainOnly` no la libera. */
   claimed: boolean;
-  /** Copia de edición con un Look aplicado (solo la del último Look pedido). */
-  graded?: { lookId: string; bitmap: ImageBitmap };
+  /** Copia de edición con color (solo la de los últimos ajustes pedidos; `key` = settingsKey). */
+  graded?: { key: string; bitmap: ImageBitmap };
 }
 
 function release(e: ImageEntry): void {
@@ -37,14 +37,14 @@ function release(e: ImageEntry): void {
 }
 
 /** Guarda la copia con color de una foto; reemplaza (y libera) la anterior. */
-export function setGraded(id: string, lookId: string, bitmap: ImageBitmap): void {
+export function setGraded(id: string, key: string, bitmap: ImageBitmap): void {
   const e = entries.get(id);
   if (!e) {
     bitmap.close();
     return;
   }
   e.graded?.bitmap.close();
-  e.graded = { lookId, bitmap };
+  e.graded = { key, bitmap };
 }
 
 const entries = new Map<string, ImageEntry>();

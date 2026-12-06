@@ -4,6 +4,7 @@
 // así que el resultado se ve igual a cualquier escala.
 // ⛔ Sin ctx.filter (iOS): los desenfoques van por blur.ts.
 import { LOOKS, type Look, type LookId } from "./looks.ts";
+import type { ColorSettings } from "./settings.ts";
 import { applyHalation, applyOrtonGlow } from "./optics.ts";
 import { applyGrainPixels } from "./grain.ts";
 import type { GradeRequest } from "./worker.ts";
@@ -34,11 +35,11 @@ function getWorker(): Worker {
   return worker;
 }
 
-function gradeInWorker(data: Uint8ClampedArray, width: number, height: number, look: Look): Promise<Uint8ClampedArray> {
+function gradeInWorker(data: Uint8ClampedArray, width: number, height: number, look: Look, intensity: number): Promise<Uint8ClampedArray> {
   const id = nextId++;
   return new Promise((resolve, reject) => {
     pending.set(id, { resolve, reject });
-    const msg: GradeRequest = { id, buffer: data.buffer as ArrayBuffer, width, height, preset: look.preset, intensity: look.intensity };
+    const msg: GradeRequest = { id, buffer: data.buffer as ArrayBuffer, width, height, preset: look.preset, intensity };
     getWorker().postMessage(msg, [msg.buffer]);
   });
 }
@@ -48,15 +49,15 @@ export function lookById(id: LookId): Look {
 }
 
 /**
- * Devuelve una imagen nueva con el Look aplicado, del tamaño de `source` o de `size` si se indica.
- * No cierra `source`: quien la pasó decide cuándo liberarla.
+ * Devuelve una imagen nueva con los ajustes de color aplicados, del tamaño de `source` o de `size`
+ * si se indica. No cierra `source`: quien la pasó decide cuándo liberarla.
  */
 export async function gradeImage(
   source: CanvasImageSource & { width: number; height: number },
-  lookId: LookId,
+  settings: ColorSettings,
   size?: { width: number; height: number },
 ): Promise<ImageBitmap> {
-  const look = lookById(lookId);
+  const look = lookById(settings.lookId);
   const width = Math.max(1, Math.round(size?.width ?? source.width));
   const height = Math.max(1, Math.round(size?.height ?? source.height));
   const canvas = document.createElement("canvas");
@@ -67,13 +68,13 @@ export async function gradeImage(
   try {
     ctx.imageSmoothingQuality = "high";
     ctx.drawImage(source, 0, 0, width, height);
-    const graded = await gradeInWorker(ctx.getImageData(0, 0, width, height).data, width, height, look);
+    const graded = await gradeInWorker(ctx.getImageData(0, 0, width, height).data, width, height, look, settings.intensity);
     ctx.putImageData(new ImageData(graded as Uint8ClampedArray<ArrayBuffer>, width, height), 0, 0);
-    applyOrtonGlow(ctx, canvas, look.orton);
-    applyHalation(ctx, canvas, look.halation);
-    if (look.grain !== "none") {
+    applyOrtonGlow(ctx, canvas, settings.orton);
+    applyHalation(ctx, canvas, settings.halation);
+    if (settings.grain !== "none") {
       const img = ctx.getImageData(0, 0, width, height);
-      applyGrainPixels(img.data, look.grain);
+      applyGrainPixels(img.data, settings.grain);
       ctx.putImageData(img, 0, 0);
     }
     return await createImageBitmap(canvas);
@@ -82,15 +83,15 @@ export async function gradeImage(
   }
 }
 
-/** Miniatura (data URL JPEG) de `source` con el Look aplicado, o sin color si `lookId` es null. */
+/** Miniatura (data URL JPEG) de `source` con los ajustes aplicados, o sin color si son null. */
 export async function lookThumbnail(
   source: CanvasImageSource & { width: number; height: number },
-  lookId: LookId | null,
+  settings: ColorSettings | null,
   maxSide = 240,
 ): Promise<string> {
   const scale = Math.min(1, maxSide / Math.max(source.width, source.height));
   const size = { width: Math.max(1, Math.round(source.width * scale)), height: Math.max(1, Math.round(source.height * scale)) };
-  const bitmap = lookId ? await gradeImage(source, lookId, size) : await createImageBitmap(source as ImageBitmapSource, { resizeWidth: size.width, resizeHeight: size.height, resizeQuality: "high" });
+  const bitmap = settings ? await gradeImage(source, settings, size) : await createImageBitmap(source as ImageBitmapSource, { resizeWidth: size.width, resizeHeight: size.height, resizeQuality: "high" });
   const canvas = document.createElement("canvas");
   canvas.width = size.width;
   canvas.height = size.height;

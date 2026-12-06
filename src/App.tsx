@@ -20,8 +20,10 @@ import {
 import { TEMPLATES, templateCells } from "./templates.ts";
 import { downloadSlides, exportSlides, shareSlides, type FilledCell } from "./export.ts";
 import { claimImages, discardImages, getImage, importImage, retainOnly, setGraded } from "./images.ts";
-import { LOOKS, type LookId } from "./color/looks.ts";
-import { FilmEdge, FormatPicker, LookPicker, Slider, Stepper, TemplatePicker, Wordmark, useCompactLandscape } from "./ui.tsx";
+import { LOOKS } from "./color/looks.ts";
+import { parseSettings, settingsFromLook, settingsKey, type ColorSettings } from "./color/settings.ts";
+import { ColorStep } from "./ColorStep.tsx";
+import { FilmEdge, FormatPicker, Slider, Stepper, TemplatePicker, Wordmark, useCompactLandscape } from "./ui.tsx";
 
 /** Fondo del lienzo; forma parte de las imágenes exportadas. */
 const BACKGROUND = "#f8fafc";
@@ -48,36 +50,38 @@ type Selection = { kind: "layer"; id: string } | { kind: "cell"; index: number }
  * Copia reducida de la foto para dibujarla en el editor; null si ya no está en el registro.
  * Con un Look elegido devuelve la copia con color si ya está lista, y si no, la original.
  */
-function previewOf(imageId: string | undefined, lookId: LookId | null): ImageBitmap | null {
+function previewOf(imageId: string | undefined, colorKey: string | null): ImageBitmap | null {
   const e = imageId ? getImage(imageId) : undefined;
   if (!e) return null;
-  if (lookId && e.graded?.lookId === lookId) return e.graded.bitmap;
+  if (colorKey && e.graded?.key === colorKey) return e.graded.bitmap;
   return e.preview;
 }
 
-const LOOK_KEY = "lienzo:look:v1";
-function loadLook(): LookId | null {
+const COLOR_KEY = "lienzo:color:v1";
+function loadColor(): ColorSettings | null {
   try {
-    const v = localStorage.getItem(LOOK_KEY);
-    return LOOKS.some((l) => l.id === v) ? (v as LookId) : null;
+    const v = localStorage.getItem(COLOR_KEY);
+    return v ? parseSettings(JSON.parse(v)) : null;
   } catch {
     return null;
   }
 }
-function saveLook(id: LookId | null): void {
+function saveColor(c: ColorSettings | null): void {
   try {
-    if (id) localStorage.setItem(LOOK_KEY, id);
-    else localStorage.removeItem(LOOK_KEY);
+    if (c) localStorage.setItem(COLOR_KEY, JSON.stringify(c));
+    else localStorage.removeItem(COLOR_KEY);
   } catch {
     /* sin almacenamiento la app funciona igual */
   }
 }
 
+type Step = "color" | "carousel";
+
 function CellNode({
   cell,
   radius,
   photo,
-  lookId,
+  colorKey,
   selected,
   viewScale,
   onSelect,
@@ -86,14 +90,14 @@ function CellNode({
   cell: Cell;
   radius: number;
   photo: Photo | undefined;
-  lookId: LookId | null;
+  colorKey: string | null;
   selected: boolean;
   viewScale: number;
   onSelect: () => void;
   onPhotoChange: (patch: Partial<Photo>) => void;
 }) {
   const rect = cell.bounds;
-  const image = previewOf(photo?.imageId, lookId);
+  const image = previewOf(photo?.imageId, colorKey);
   const p = photo ? photoRectInCell(rect, photo) : null;
   const trace = (ctx: Konva.Context) => tracePolygon(ctx, cell.points, radius, -rect.x, -rect.y);
   const outline = (ctx: Konva.Context, shape: Konva.Shape) => {
@@ -164,18 +168,18 @@ function CellNode({
 
 function LayerNode({
   layer,
-  lookId,
+  colorKey,
   selected,
   onSelect,
   onChange,
 }: {
   layer: Layer;
-  lookId: LookId | null;
+  colorKey: string | null;
   selected: boolean;
   onSelect: () => void;
   onChange: (patch: Partial<Layer>) => void;
 }) {
-  const image = previewOf(layer.imageId, lookId);
+  const image = previewOf(layer.imageId, colorKey);
   const nodeRef = useRef<Konva.Image>(null);
   const trRef = useRef<Konva.Transformer>(null);
 
@@ -238,11 +242,14 @@ export function App() {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [dragging, setDragging] = useState(false);
-  const [lookId, setLookIdState] = useState<LookId | null>(loadLook);
-  const setLookId = (id: LookId | null) => {
-    setLookIdState(id);
-    saveLook(id);
+  const [step, setStep] = useState<Step>("color");
+  const [color, setColorState] = useState<ColorSettings | null>(loadColor);
+  const setColor = (c: ColorSettings | null) => {
+    setColorState(c);
+    saveColor(c);
   };
+  const colorKey = color ? settingsKey(color) : null;
+  const [activeId, setActiveId] = useState<string | undefined>(undefined);
   /** Sube cada vez que una copia con color queda lista, para volver a dibujar. */
   const [, setGradedTick] = useState(0);
   const [grading, setGrading] = useState(false);
@@ -299,7 +306,8 @@ export function App() {
       ro.disconnect();
       window.removeEventListener("resize", onResize);
     };
-  }, []);
+    // El lienzo solo existe en el paso Carrusel: se vuelve a medir al entrar en él.
+  }, [step]);
 
   // Si la plantilla cambia y la celda seleccionada ya no existe, se deselecciona.
   useEffect(() => {
@@ -394,44 +402,57 @@ export function App() {
   }, [photos, layers]);
   const usedKey = usedIds.join("|");
 
-  // Aplica el Look a las copias de edición que aún no lo tienen, de una en una.
+  // La foto que se mira en el paso Color: la elegida, o la primera si esa ya no está.
+  const shownId = activeId && usedIds.includes(activeId) ? activeId : usedIds[0];
+
+  // Aplica el color a las copias de edición que no lo tienen al día, de una en una y empezando por
+  // la foto que se está mirando. Espera un momento tras el último cambio: un deslizador no lanza
+  // un cálculo por cada paso.
   useEffect(() => {
-    if (!lookId) return;
-    const todo = usedIds.filter((id) => {
+    if (!color || !colorKey) {
+      setGrading(false);
+      return;
+    }
+    const ordered = shownId ? [shownId, ...usedIds.filter((id) => id !== shownId)] : usedIds;
+    const todo = ordered.filter((id) => {
       const e = getImage(id);
-      return e && e.graded?.lookId !== lookId;
+      return e && e.graded?.key !== colorKey;
     });
-    if (!todo.length) return;
+    if (!todo.length) {
+      setGrading(false);
+      return;
+    }
     let cancelled = false;
     setGrading(true);
-    void (async () => {
+    const timer = setTimeout(async () => {
       const { gradeImage } = await import("./color/pipeline.ts");
       for (const id of todo) {
         if (cancelled) break;
         const e = getImage(id);
         if (!e) continue;
         try {
-          const bitmap = await gradeImage(e.preview, lookId);
+          const bitmap = await gradeImage(e.preview, color);
           if (cancelled) {
             bitmap.close();
             break;
           }
-          setGraded(id, lookId, bitmap);
+          setGraded(id, colorKey, bitmap);
           setGradedTick((t) => t + 1);
         } catch (err) {
           setMessage(`No se pudo aplicar el color: ${err instanceof Error ? err.message : String(err)}`);
         }
       }
       if (!cancelled) setGrading(false);
-    })();
+    }, 150);
     return () => {
       cancelled = true;
+      clearTimeout(timer);
     };
-    // usedKey resume usedIds: solo se recalcula si cambian las fotos o el Look.
-  }, [lookId, usedKey]);
+    // usedKey resume usedIds y colorKey resume color: solo se recalcula si cambian las fotos o el color.
+  }, [colorKey, usedKey, shownId]);
 
-  // Miniaturas de los Looks con la primera foto del carrusel.
-  const firstId = usedIds[0];
+  // Miniaturas de los Looks (con su receta tal cual) a partir de la foto que se está mirando.
+  const firstId = shownId;
   useEffect(() => {
     const e = firstId ? getImage(firstId) : undefined;
     if (!e) {
@@ -449,9 +470,9 @@ export function App() {
       });
       try {
         const next: Record<string, string> = {};
-        for (const id of [null, ...LOOKS.map((l) => l.id)] as (LookId | null)[]) {
+        for (const id of [null, ...LOOKS.map((l) => l.id)]) {
           if (cancelled) return;
-          next[id ?? ""] = await lookThumbnail(small, id);
+          next[id ?? ""] = await lookThumbnail(small, id ? settingsFromLook(id) : null);
           setLookThumbs({ ...next });
         }
       } catch {
@@ -518,7 +539,7 @@ export function App() {
         preset,
         slideCount,
         background: BACKGROUND,
-        lookId,
+        color,
       });
       if (mode === "share") {
         const shared = await shareSlides(slides);
@@ -558,6 +579,21 @@ export function App() {
           <Wordmark />
           <p className="tagline">Carruseles de Instagram que continúan de una diapositiva a la siguiente.</p>
         </div>
+        <nav className="flow" aria-label="Pasos">
+          <button type="button" className="flow-step" aria-current={step === "color" ? "step" : undefined} onClick={() => setStep("color")}>
+            <span className="flow-num">1</span> Color
+          </button>
+          <button type="button" className="flow-step" aria-current={step === "carousel" ? "step" : undefined} onClick={() => setStep("carousel")}>
+            <span className="flow-num">2</span> Carrusel
+          </button>
+        </nav>
+        {step === "color" ? (
+          <div className="actions">
+            <button type="button" className="btn btn-primary" disabled={!usedIds.length} onClick={() => setStep("carousel")}>
+              Siguiente: armar carrusel
+            </button>
+          </div>
+        ) : (
         <div className="actions">
           <button
             type="button"
@@ -572,8 +608,23 @@ export function App() {
             Compartir
           </button>
         </div>
+        )}
       </header>
 
+      {step === "color" ? (
+        <ColorStep
+          photoIds={usedIds}
+          activeId={shownId}
+          onActive={setActiveId}
+          color={color}
+          onColor={setColor}
+          gradedKey={colorKey}
+          thumbs={lookThumbs}
+          grading={grading}
+          onAddPhotos={() => document.getElementById("file")?.click()}
+        />
+      ) : (
+      <>
       <main className="work">
         <div
           ref={wrapRef}
@@ -619,7 +670,7 @@ export function App() {
                     cell={cell}
                     radius={radius}
                     photo={photos[i]}
-                    lookId={lookId}
+                    colorKey={colorKey}
                     selected={selection?.kind === "cell" && selection.index === i}
                     viewScale={viewScale}
                     onSelect={() => setSelection({ kind: "cell", index: i })}
@@ -630,7 +681,7 @@ export function App() {
                   <LayerNode
                     key={l.id}
                     layer={l}
-                    lookId={lookId}
+                    colorKey={colorKey}
                     selected={selection?.kind === "layer" && selection.id === l.id}
                     onSelect={() => setSelection({ kind: "layer", id: l.id })}
                     onChange={(patch) => patchLayer(l.id, patch)}
@@ -714,7 +765,12 @@ export function App() {
           <h2 className="eyebrow" id="g-color">
             Color
           </h2>
-          <LookPicker looks={LOOKS} value={lookId} thumbs={lookThumbs} onChange={(id) => setLookId(id as LookId | null)} />
+          <div className="row">
+            <span className="row-label">{color ? LOOKS.find((l) => l.id === color.lookId)?.name : "Original"}</span>
+            <button type="button" className="btn btn-quiet" onClick={() => setStep("color")}>
+              Cambiar color
+            </button>
+          </div>
           {grading && <p className="context-hint">Aplicando color…</p>}
         </section>
         {template && (
@@ -728,6 +784,8 @@ export function App() {
         )}
         <p className="privacy">Las fotos no salen de este dispositivo: todo se procesa en tu navegador.</p>
       </aside>
+      </>
+      )}
 
       <input
         type="file"
