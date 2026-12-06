@@ -23,6 +23,7 @@ import { claimImages, discardImages, getImage, importImage, retainOnly, setGrade
 import { LOOKS } from "./color/looks.ts";
 import { parseSettings, settingsFromLook, settingsKey, type ColorSettings } from "./color/settings.ts";
 import { ColorStep } from "./ColorStep.tsx";
+import { CREDIT_FIELDS, EMPTY_CREDITS, drawCredits, hasCredits, parseCredits, type Credits } from "./credits.ts";
 import { FilmEdge, FormatPicker, Slider, Stepper, TemplatePicker, Wordmark, useCompactLandscape } from "./ui.tsx";
 
 /** Fondo del lienzo; forma parte de las imágenes exportadas. */
@@ -76,6 +77,16 @@ function saveColor(c: ColorSettings | null): void {
 }
 
 type Step = "color" | "carousel";
+
+const CREDITS_KEY = "lienzo:creditos:v1";
+function loadCredits(): Credits {
+  try {
+    const v = localStorage.getItem(CREDITS_KEY);
+    return v ? parseCredits(JSON.parse(v)) : EMPTY_CREDITS;
+  } catch {
+    return EMPTY_CREDITS;
+  }
+}
 
 function CellNode({
   cell,
@@ -233,7 +244,7 @@ function LayerNode({
 export function App() {
   const [preset, setPreset] = useState<PresetId>("portrait");
   const [slideCount, setSlideCount] = useState(3);
-  const [templateId, setTemplateId] = useState<string>("grid-2x2");
+  const [templateId, setTemplateId] = useState<string>("cover-details");
   const [gap, setGap] = useState(16);
   const [radius, setRadius] = useState(0);
   const [photos, setPhotos] = useState<Record<number, Photo>>({});
@@ -250,6 +261,20 @@ export function App() {
   };
   const colorKey = color ? settingsKey(color) : null;
   const [activeId, setActiveId] = useState<string | undefined>(undefined);
+  const [credits, setCreditsState] = useState<Credits>(loadCredits);
+  const setCredits = (c: Credits) => {
+    setCreditsState(c);
+    try {
+      localStorage.setItem(CREDITS_KEY, JSON.stringify(c));
+    } catch {
+      /* sin almacenamiento la app funciona igual */
+    }
+  };
+  // Las fuentes de los créditos se cargan bajo demanda: al llegar, se vuelve a dibujar el lienzo.
+  const [, setFontsTick] = useState(0);
+  useEffect(() => {
+    void document.fonts.ready.then(() => setFontsTick((t) => t + 1));
+  }, []);
   /** Sube cada vez que una copia con color queda lista, para volver a dibujar. */
   const [, setGradedTick] = useState(0);
   const [grading, setGrading] = useState(false);
@@ -540,6 +565,7 @@ export function App() {
         slideCount,
         background: BACKGROUND,
         color,
+        credits,
       });
       if (mode === "share") {
         const shared = await shareSlides(slides);
@@ -689,6 +715,13 @@ export function App() {
                 ))}
               </KLayer>
               <KLayer listening={false}>
+                {hasCredits(credits) && (
+                  <Shape
+                    sceneFunc={(ctx) =>
+                      drawCredits(ctx._context, credits, PRESETS[preset].width, PRESETS[preset].height, slideCount, 0)
+                    }
+                  />
+                )}
                 {windows.slice(1).map((w) => (
                   <Group key={w.x}>
                     <Line points={[w.x, 0, w.x, canvas.height]} stroke={CANVAS.seamUnder} strokeWidth={4 / viewScale} />
@@ -760,6 +793,36 @@ export function App() {
             Plantilla
           </h2>
           <TemplatePicker value={templateId} preset={preset} slideCount={slideCount} onChange={setTemplateId} />
+        </section>
+        <section className="group" aria-labelledby="g-credits">
+          <h2 className="eyebrow" id="g-credits">
+            Créditos
+          </h2>
+          <p className="context-hint">Salen en la última diapositiva. Deja vacío lo que no uses.</p>
+          {CREDIT_FIELDS.map((f) => (
+            <label key={f.key} className="field">
+              <span className="field-label">{f.label}</span>
+              <input
+                type="text"
+                value={credits[f.key]}
+                placeholder={f.placeholder}
+                maxLength={80}
+                autoComplete="off"
+                onChange={(e) => setCredits({ ...credits, [f.key]: e.target.value })}
+              />
+            </label>
+          ))}
+          <div className="row">
+            <span className="row-label">Texto</span>
+            <div className="segmented segmented-text segmented-2" role="group" aria-label="Color del texto">
+              <button type="button" className="segment" aria-pressed={credits.tone === "light"} onClick={() => setCredits({ ...credits, tone: "light" })}>
+                Claro
+              </button>
+              <button type="button" className="segment" aria-pressed={credits.tone === "dark"} onClick={() => setCredits({ ...credits, tone: "dark" })}>
+                Oscuro
+              </button>
+            </div>
+          </div>
         </section>
         <section className="group" aria-labelledby="g-color">
           <h2 className="eyebrow" id="g-color">

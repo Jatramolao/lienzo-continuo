@@ -611,6 +611,38 @@ body {
   font-size: 13px;
 }
 
+.segmented-2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  min-width: 170px;
+}
+
+.field {
+  display: grid;
+  grid-template-columns: 76px minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+}
+
+.field-label {
+  font-size: 14px;
+}
+
+.field input {
+  min-width: 0;
+  /* 16 px evita que iOS haga zoom al enfocar el campo. */
+  font: 400 16px/1.2 var(--sans);
+  padding: 9px 10px;
+  border: 1px solid var(--rule-strong);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.field input:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+}
+
 /* ---- Paso Color ---------------------------------------------------------- */
 
 .color-stage {

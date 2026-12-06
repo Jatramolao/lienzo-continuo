@@ -13,6 +13,7 @@ import {
 } from "./geometry.ts";
 import { decodeOriginal } from "./images.ts";
 import type { ColorSettings } from "./color/settings.ts";
+import { CREDIT_FONT_LABEL, CREDIT_FONT_VALUE, drawCredits, hasCredits, type Credits } from "./credits.ts";
 
 export interface ExportedSlide {
   blob: Blob;
@@ -40,6 +41,8 @@ export interface ExportInput {
   background: string;
   /** Ajustes de color para todas las fotos; null = sin color. */
   color: ColorSettings | null;
+  /** Créditos para la última diapositiva; null o vacíos = sin créditos. */
+  credits: Credits | null;
 }
 
 const intersectsX = (a: Rect, window: Rect) => a.x < window.x + window.width && a.x + a.width > window.x;
@@ -51,7 +54,7 @@ const intersectsX = (a: Rect, window: Rect) => a.x < window.x + window.width && 
  * decodificados a la vez, aunque una foto panorámica cruce muchos cortes.
  */
 export async function exportSlides(input: ExportInput): Promise<ExportedSlide[]> {
-  const { layers, cells, cellRadius, preset, slideCount, background, color } = input;
+  const { layers, cells, cellRadius, preset, slideCount, background, color, credits } = input;
   // El motor de color se carga solo si hay un Look elegido.
   const engine = color ? await import("./color/pipeline.ts") : null;
   const { height } = canvasSize(preset, slideCount);
@@ -104,6 +107,13 @@ export async function exportSlides(input: ExportInput): Promise<ExportedSlide[]>
       } finally {
         original.close();
       }
+    }
+
+    if (credits && hasCredits(credits)) {
+      // Las fuentes de la app se cargan bajo demanda: hay que pedirlas antes de dibujar texto.
+      await Promise.all([document.fonts.load(`500 24px ${CREDIT_FONT_LABEL}`), document.fonts.load(`500 24px ${CREDIT_FONT_VALUE}`)]);
+      const last = windows.length - 1;
+      drawCredits(canvases[last]!.ctx, credits, windows[last]!.width, height, slideCount, windows[last]!.x);
     }
 
     const out: ExportedSlide[] = [];
