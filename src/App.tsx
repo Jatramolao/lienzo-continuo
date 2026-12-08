@@ -116,6 +116,9 @@ export function App() {
   const phone = useIsPhone();
   const photosRef = useRef(photos);
   photosRef.current = photos;
+  /** Foto de ejemplo cargada al abrir la app, para probar los Looks antes de subir fotos propias. */
+  const [demoId, setDemoId] = useState<string | null>(null);
+  const demoRef = useRef<string | null>(null);
 
   const canvas = useMemo(() => canvasSize(preset, slideCount), [preset, slideCount]);
   const windows = useMemo(() => sliceWindows(preset, slideCount), [preset, slideCount]);
@@ -181,7 +184,7 @@ export function App() {
 
   /** Reparte archivos: empieza en `startCell` y rellena las celdas vacías; el resto pasa a capas libres. */
   const addFiles = useCallback(
-    async (files: FileList | File[], startCell?: number) => {
+    async (files: FileList | File[], startCell?: number, demo = false) => {
       // Se abren de una en una: en todo momento hay como mucho un original decodificado.
       const candidates = Array.from(files).filter((f) => f.type.startsWith("image/"));
       if (!candidates.length) return;
@@ -201,6 +204,17 @@ export function App() {
           : "",
       );
       if (!loaded.length) return;
+
+      // La foto de ejemplo deja su lugar a la primera foto real.
+      if (!demo && demoRef.current) {
+        const demoId = demoRef.current;
+        demoRef.current = null;
+        setDemoId(null);
+        const kept = Object.fromEntries(Object.entries(photosRef.current).filter(([, ph]) => ph.imageId !== demoId));
+        photosRef.current = kept;
+        setPhotos(kept);
+        setLayers((prev) => prev.filter((l) => l.imageId !== demoId));
+      }
 
       // Estado actual, no el de cuando empezó la importación: el usuario pudo editar mientras tanto.
       const taken = photosRef.current;
@@ -227,17 +241,40 @@ export function App() {
       // En el teléfono, elegir una foto abre su edición: añadir fotos no debe abrirla sola.
       if (Object.keys(nextPhotos).length) {
         setPhotos((prev) => ({ ...prev, ...nextPhotos }));
-        if (!phone) setSelection({ kind: "cell", index: lastCell });
+        if (!phone && !demo) setSelection({ kind: "cell", index: lastCell });
       }
       if (rest.length) {
         const added = rest.map((f) => centeredLayer(crypto.randomUUID(), f.id, f.naturalWidth, f.naturalHeight, canvas));
         setLayers((prev) => [...prev, ...added]);
-        if (!phone) setSelection({ kind: "layer", id: added[added.length - 1]!.id });
+        if (!phone && !demo) setSelection({ kind: "layer", id: added[added.length - 1]!.id });
       }
       discardImages(loaded.map((f) => f.id)); // no-op si todas se usaron; cubre cualquier resto sin dueño
+      if (demo && loaded[0]) {
+        demoRef.current = loaded[0].id;
+        setDemoId(loaded[0].id);
+      }
     },
     [canvas, cells, phone],
   );
+
+  // Al abrir la app sin fotos se carga una de ejemplo: así los Looks se ven antes de subir nada.
+  const demoTried = useRef(false);
+  useEffect(() => {
+    if (demoTried.current) return;
+    demoTried.current = true;
+    void (async () => {
+      try {
+        const res = await fetch(`${import.meta.env.BASE_URL}ejemplo.jpg`);
+        if (!res.ok) return;
+        const blob = await res.blob();
+        // Si el usuario ya subió algo mientras se descargaba, el ejemplo no hace falta.
+        if (Object.keys(photosRef.current).length) return;
+        await addFiles([new File([blob], "ejemplo.jpg", { type: "image/jpeg" })], undefined, true);
+      } catch {
+        /* sin ejemplo la app arranca vacía, como antes */
+      }
+    })();
+  }, [addFiles]);
 
   // Libera la memoria de las fotos que ya no están en ninguna celda ni capa.
   useEffect(() => {
@@ -461,6 +498,7 @@ export function App() {
             grading={grading}
             message={message}
             onAddPhotos={pickFiles}
+            isDemo={!!demoId && shownId === demoId}
             onNext={() => {
               setSelection(null);
               setStep("carousel");
@@ -562,6 +600,7 @@ export function App() {
           thumbs={lookThumbs}
           grading={grading}
           onAddPhotos={() => document.getElementById("file")?.click()}
+          isDemo={!!demoId && shownId === demoId}
         />
       ) : (
       <>
