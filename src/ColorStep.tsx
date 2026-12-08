@@ -31,7 +31,6 @@ export function ColorStep({
   thumbs,
   grading,
   onAddPhotos,
-  isDemo = false,
 }: {
   photoIds: string[];
   activeId: string | undefined;
@@ -43,8 +42,6 @@ export function ColorStep({
   thumbs: Record<string, string>;
   grading: boolean;
   onAddPhotos: () => void;
-  /** La foto que se ve es la de ejemplo: se ofrece subir las propias. */
-  isDemo?: boolean;
 }) {
   const [holding, setHolding] = useState(false);
   const [hintSeen, setHintSeen] = useState(() => {
@@ -56,7 +53,8 @@ export function ColorStep({
   });
   const entry = activeId ? getImage(activeId) : undefined;
   const ready = !!(entry && color && entry.graded?.key === gradedKey);
-  const shown = entry ? (color && ready && !holding ? entry.graded!.bitmap : entry.preview) : null;
+  // Mientras se calcula el ajuste nuevo se sigue viendo la última copia con color, no la original.
+  const shown = entry ? (color && entry.graded && !holding ? entry.graded.bitmap : entry.preview) : null;
   const patch = (p: Partial<ColorSettings>) => color && onColor({ ...color, ...p });
 
   const startHold = () => {
@@ -88,19 +86,11 @@ export function ColorStep({
               {holding && <span className="color-badge">Original</span>}
               {color && !ready && !holding && <span className="color-badge">Aplicando color…</span>}
             </div>
-            {isDemo && (
-              <div className="demo-row">
-                <p className="context-hint">Foto de ejemplo: prueba los Looks y después sube las tuyas.</p>
-                <button type="button" className="btn btn-primary" onClick={onAddPhotos}>
-                  Subir mis fotos
-                </button>
-              </div>
-            )}
             {color && !hintSeen && <p className="context-hint">Mantén presionada la foto para ver el original.</p>}
             <div className="photo-strip" role="group" aria-label="Fotos del carrusel">
               {photoIds.map((id, i) => {
                 const e = getImage(id);
-                const bmp = e ? (color && e.graded?.key === gradedKey ? e.graded.bitmap : e.preview) : null;
+                const bmp = e ? (color && e.graded ? e.graded.bitmap : e.preview) : null;
                 return (
                   <button
                     key={id}
