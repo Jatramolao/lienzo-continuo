@@ -85,6 +85,7 @@ export function PhoneColor({
   message,
   onAddPhotos,
   onNext,
+  isDemo = false,
 }: {
   photoIds: string[];
   activeId: string | undefined;
@@ -97,6 +98,8 @@ export function PhoneColor({
   message: string;
   onAddPhotos: () => void;
   onNext: () => void;
+  /** La foto que se ve es la de ejemplo: se ofrece subir las propias. */
+  isDemo?: boolean;
 }) {
   const [tab, setTab] = useState<Tab>("looks");
   const [knob, setKnob] = useState<Knob>("intensity");
@@ -199,8 +202,19 @@ export function PhoneColor({
             </span>
           )}
           {holding && <span className="ph-badge">Original</span>}
+          {isDemo && !holding && <span className="ph-badge">Foto de ejemplo</span>}
+          {isDemo && (
+            <button
+              type="button"
+              className="ph-cta ph-demo-cta"
+              onPointerDown={(e) => e.stopPropagation()}
+              onClick={onAddPhotos}
+            >
+              Subir mis fotos
+            </button>
+          )}
           {color && !ready && !holding && <span className="ph-badge">Aplicando color…</span>}
-          {!hintSeen && !holding && (
+          {!hintSeen && !holding && !isDemo && (
             <span className="ph-hint">
               Mantén presionado: original{photoIds.length > 1 ? " · Desliza: otra foto" : ""}
             </span>

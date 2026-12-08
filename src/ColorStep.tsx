@@ -31,6 +31,7 @@ export function ColorStep({
   thumbs,
   grading,
   onAddPhotos,
+  isDemo = false,
 }: {
   photoIds: string[];
   activeId: string | undefined;
@@ -42,6 +43,8 @@ export function ColorStep({
   thumbs: Record<string, string>;
   grading: boolean;
   onAddPhotos: () => void;
+  /** La foto que se ve es la de ejemplo: se ofrece subir las propias. */
+  isDemo?: boolean;
 }) {
   const [holding, setHolding] = useState(false);
   const [hintSeen, setHintSeen] = useState(() => {
@@ -85,6 +88,14 @@ export function ColorStep({
               {holding && <span className="color-badge">Original</span>}
               {color && !ready && !holding && <span className="color-badge">Aplicando color…</span>}
             </div>
+            {isDemo && (
+              <div className="demo-row">
+                <p className="context-hint">Foto de ejemplo: prueba los Looks y después sube las tuyas.</p>
+                <button type="button" className="btn btn-primary" onClick={onAddPhotos}>
+                  Subir mis fotos
+                </button>
+              </div>
+            )}
             {color && !hintSeen && <p className="context-hint">Mantén presionada la foto para ver el original.</p>}
             <div className="photo-strip" role="group" aria-label="Fotos del carrusel">
               {photoIds.map((id, i) => {
