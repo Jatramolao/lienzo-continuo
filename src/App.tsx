@@ -116,9 +116,8 @@ export function App() {
   const phone = useIsPhone();
   const photosRef = useRef(photos);
   photosRef.current = photos;
-  /** Foto de ejemplo cargada al abrir la app, para probar los Looks antes de subir fotos propias. */
-  const [demoId, setDemoId] = useState<string | null>(null);
-  const demoRef = useRef<string | null>(null);
+  /** Foto de ejemplo, ya reducida: solo alimenta las miniaturas de los Looks mientras no hay fotos. */
+  const [sample, setSample] = useState<ImageBitmap | null>(null);
 
   const canvas = useMemo(() => canvasSize(preset, slideCount), [preset, slideCount]);
   const windows = useMemo(() => sliceWindows(preset, slideCount), [preset, slideCount]);
@@ -184,7 +183,7 @@ export function App() {
 
   /** Reparte archivos: empieza en `startCell` y rellena las celdas vacías; el resto pasa a capas libres. */
   const addFiles = useCallback(
-    async (files: FileList | File[], startCell?: number, demo = false) => {
+    async (files: FileList | File[], startCell?: number) => {
       // Se abren de una en una: en todo momento hay como mucho un original decodificado.
       const candidates = Array.from(files).filter((f) => f.type.startsWith("image/"));
       if (!candidates.length) return;
@@ -204,17 +203,6 @@ export function App() {
           : "",
       );
       if (!loaded.length) return;
-
-      // La foto de ejemplo deja su lugar a la primera foto real.
-      if (!demo && demoRef.current) {
-        const demoId = demoRef.current;
-        demoRef.current = null;
-        setDemoId(null);
-        const kept = Object.fromEntries(Object.entries(photosRef.current).filter(([, ph]) => ph.imageId !== demoId));
-        photosRef.current = kept;
-        setPhotos(kept);
-        setLayers((prev) => prev.filter((l) => l.imageId !== demoId));
-      }
 
       // Estado actual, no el de cuando empezó la importación: el usuario pudo editar mientras tanto.
       const taken = photosRef.current;
@@ -241,40 +229,37 @@ export function App() {
       // En el teléfono, elegir una foto abre su edición: añadir fotos no debe abrirla sola.
       if (Object.keys(nextPhotos).length) {
         setPhotos((prev) => ({ ...prev, ...nextPhotos }));
-        if (!phone && !demo) setSelection({ kind: "cell", index: lastCell });
+        if (!phone) setSelection({ kind: "cell", index: lastCell });
       }
       if (rest.length) {
         const added = rest.map((f) => centeredLayer(crypto.randomUUID(), f.id, f.naturalWidth, f.naturalHeight, canvas));
         setLayers((prev) => [...prev, ...added]);
-        if (!phone && !demo) setSelection({ kind: "layer", id: added[added.length - 1]!.id });
+        if (!phone) setSelection({ kind: "layer", id: added[added.length - 1]!.id });
       }
       discardImages(loaded.map((f) => f.id)); // no-op si todas se usaron; cubre cualquier resto sin dueño
-      if (demo && loaded[0]) {
-        demoRef.current = loaded[0].id;
-        setDemoId(loaded[0].id);
-      }
     },
     [canvas, cells, phone],
   );
 
-  // Al abrir la app sin fotos se carga una de ejemplo: así los Looks se ven antes de subir nada.
-  const demoTried = useRef(false);
+  // Foto de ejemplo para las miniaturas de los Looks antes de que se suba la primera foto.
+  // No entra al carrusel ni se muestra en grande: solo se ve dentro de cada Look.
   useEffect(() => {
-    if (demoTried.current) return;
-    demoTried.current = true;
+    let cancelled = false;
     void (async () => {
       try {
         const res = await fetch(`${import.meta.env.BASE_URL}ejemplo.jpg`);
         if (!res.ok) return;
-        const blob = await res.blob();
-        // Si el usuario ya subió algo mientras se descargaba, el ejemplo no hace falta.
-        if (Object.keys(photosRef.current).length) return;
-        await addFiles([new File([blob], "ejemplo.jpg", { type: "image/jpeg" })], undefined, true);
+        const bmp = await createImageBitmap(await res.blob());
+        if (cancelled) bmp.close();
+        else setSample(bmp);
       } catch {
-        /* sin ejemplo la app arranca vacía, como antes */
+        /* sin ejemplo, los Looks se muestran solo con su nombre hasta que haya una foto */
       }
     })();
-  }, [addFiles]);
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   // Libera la memoria de las fotos que ya no están en ninguna celda ni capa.
   useEffect(() => {
@@ -343,11 +328,12 @@ export function App() {
     // usedKey resume usedIds y colorKey resume color: solo se recalcula si cambian las fotos o el color.
   }, [colorKey, usedKey, shownId]);
 
-  // Miniaturas de los Looks (con su receta tal cual) a partir de la foto que se está mirando.
+  // Miniaturas de los Looks (con su receta tal cual) a partir de la foto que se está mirando,
+  // o de la foto de ejemplo mientras no hay ninguna.
   const firstId = shownId;
   useEffect(() => {
-    const e = firstId ? getImage(firstId) : undefined;
-    if (!e) {
+    const source = (firstId ? getImage(firstId)?.preview : undefined) ?? sample;
+    if (!source) {
       setLookThumbs({});
       return;
     }
@@ -355,9 +341,10 @@ export function App() {
     void (async () => {
       const { lookThumbnail } = await import("./color/pipeline.ts");
       // Una copia chica de la foto: cada miniatura parte de ella y no de la copia de 1.920 px.
-      const small = await createImageBitmap(e.preview, {
-        resizeWidth: Math.max(1, Math.round((e.preview.width * 320) / Math.max(e.preview.width, e.preview.height))),
-        resizeHeight: Math.max(1, Math.round((e.preview.height * 320) / Math.max(e.preview.width, e.preview.height))),
+      const side = Math.max(source.width, source.height);
+      const small = await createImageBitmap(source, {
+        resizeWidth: Math.max(1, Math.round((source.width * 320) / side)),
+        resizeHeight: Math.max(1, Math.round((source.height * 320) / side)),
         resizeQuality: "high",
       });
       try {
@@ -376,7 +363,7 @@ export function App() {
     return () => {
       cancelled = true;
     };
-  }, [firstId]);
+  }, [firstId, sample]);
 
   const patchLayer = (id: string, patch: Partial<Layer>) =>
     setLayers((prev) => prev.map((l) => (l.id === id ? { ...l, ...patch } : l)));
@@ -498,7 +485,6 @@ export function App() {
             grading={grading}
             message={message}
             onAddPhotos={pickFiles}
-            isDemo={!!demoId && shownId === demoId}
             onNext={() => {
               setSelection(null);
               setStep("carousel");
@@ -600,7 +586,6 @@ export function App() {
           thumbs={lookThumbs}
           grading={grading}
           onAddPhotos={() => document.getElementById("file")?.click()}
-          isDemo={!!demoId && shownId === demoId}
         />
       ) : (
       <>

@@ -1822,22 +1822,3 @@ input[type="range"]:focus-visible {
   color: var(--ph-muted);
 }
 
-/* Foto de ejemplo */
-.demo-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px 16px;
-}
-
-.demo-row .context-hint {
-  margin: 0;
-}
-
-.ph-demo-cta {
-  position: absolute;
-  right: 12px;
-  bottom: 12px;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
-}

@@ -85,7 +85,6 @@ export function PhoneColor({
   message,
   onAddPhotos,
   onNext,
-  isDemo = false,
 }: {
   photoIds: string[];
   activeId: string | undefined;
@@ -98,8 +97,6 @@ export function PhoneColor({
   message: string;
   onAddPhotos: () => void;
   onNext: () => void;
-  /** La foto que se ve es la de ejemplo: se ofrece subir las propias. */
-  isDemo?: boolean;
 }) {
   const [tab, setTab] = useState<Tab>("looks");
   const [knob, setKnob] = useState<Knob>("intensity");
@@ -203,19 +200,7 @@ export function PhoneColor({
             </span>
           )}
           {holding && <span className="ph-badge">Original</span>}
-          {isDemo && !holding && <span className="ph-badge">Foto de ejemplo</span>}
-          {isDemo && (
-            <button
-              type="button"
-              className="ph-cta ph-demo-cta"
-              onPointerDown={(e) => e.stopPropagation()}
-              onClick={onAddPhotos}
-            >
-              Subir mis fotos
-            </button>
-          )}
-          {color && !ready && !holding && <span className="ph-badge">Aplicando color…</span>}
-          {!hintSeen && !holding && !isDemo && (
+          {!hintSeen && !holding && (
             <span className="ph-hint">
               Mantén presionado: original{photoIds.length > 1 ? " · Desliza: otra foto" : ""}
             </span>
@@ -231,9 +216,8 @@ export function PhoneColor({
         </div>
       )}
 
-      {entry && (
-        <section className="ph-panel">
-          {tab === "looks" && (
+      <section className="ph-panel">
+          {(tab === "looks" || !entry) && (
             <>
               <div className="ph-strip" role="group" aria-label="Look de color">
                 {[{ id: "", name: "Original" }, ...LOOKS].map((o) => (
@@ -250,12 +234,16 @@ export function PhoneColor({
                 ))}
               </div>
               <p className="ph-note">
-                {grading ? "Aplicando color a las fotos…" : "Un Look para todas las fotos · tócalo de nuevo para ajustar"}
+                {!entry
+                  ? "Así se ven los Looks · sube tus fotos para aplicarlos"
+                  : grading
+                    ? "Aplicando color a las fotos…"
+                    : "Un Look para todas las fotos · tócalo de nuevo para ajustar"}
               </p>
             </>
           )}
 
-          {tab === "adjust" &&
+          {entry && tab === "adjust" &&
             (color ? (
               <>
                 <div className="ph-chips" role="group" aria-label="Qué ajustar">
@@ -302,7 +290,7 @@ export function PhoneColor({
               <p className="ph-note ph-note-pad">Elige un Look para ajustarlo.</p>
             ))}
 
-          {tab === "photos" && (
+          {entry && tab === "photos" && (
             <>
               <div className="ph-strip" role="group" aria-label="Fotos del carrusel">
                 {photoIds.map((id, i) => {
@@ -328,17 +316,16 @@ export function PhoneColor({
               {message}
             </p>
           )}
-        </section>
-      )}
+      </section>
 
       <TabBar
         tabs={[
-          { id: "looks", name: "Looks", icon: <IconLooks />, disabled: !entry },
+          { id: "looks", name: "Looks", icon: <IconLooks /> },
           { id: "adjust", name: "Ajustes", icon: <IconAdjust />, disabled: !entry },
           { id: "photos", name: "Fotos", icon: <IconPhotos /> },
         ]}
-        value={entry ? tab : null}
-        onChange={(t) => (entry ? setTab(t) : onAddPhotos())}
+        value={entry ? tab : "looks"}
+        onChange={(t) => (entry ? setTab(t) : t === "photos" ? onAddPhotos() : undefined)}
       />
     </div>
   );
