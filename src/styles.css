@@ -1822,3 +1822,11 @@ input[type="range"]:focus-visible {
   color: var(--ph-muted);
 }
 
+
+/* Enlace a la política de privacidad (pantalla vacía de Color) */
+.privacy-link {
+  color: inherit;
+  opacity: 0.75;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}

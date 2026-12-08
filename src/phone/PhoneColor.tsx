@@ -213,6 +213,7 @@ export function PhoneColor({
           <button type="button" className="ph-cta ph-cta-big" onClick={onAddPhotos}>
             Subir fotos
           </button>
+          <a className="ph-note privacy-link" href="/privacidad.html">Tus fotos no salen de tu teléfono · Privacidad</a>
         </div>
       )}
 
