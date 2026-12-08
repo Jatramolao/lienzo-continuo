@@ -271,3 +271,21 @@ export function LookPicker({
     </div>
   );
 }
+
+/**
+ * Teléfono en vertical: la app cambia a la interfaz de una mano (modo oscuro, barra abajo).
+ * Debe coincidir con la consulta de medios homónima de styles.css.
+ */
+export const PHONE = "(max-width: 760px) and (orientation: portrait)";
+
+export function useIsPhone(): boolean {
+  const [matches, setMatches] = useState(() => window.matchMedia(PHONE).matches);
+  useEffect(() => {
+    const mq = window.matchMedia(PHONE);
+    const onChange = () => setMatches(mq.matches);
+    mq.addEventListener("change", onChange);
+    onChange();
+    return () => mq.removeEventListener("change", onChange);
+  }, []);
+  return matches;
+}
