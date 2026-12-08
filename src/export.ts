@@ -12,6 +12,8 @@ import {
   type Rect,
 } from "./geometry.ts";
 import { decodeOriginal } from "./images.ts";
+import type { ColorSettings } from "./color/settings.ts";
+import { CREDIT_FONT_LABEL, CREDIT_FONT_VALUE, drawCredits, hasCredits, type Credits } from "./credits.ts";
 
 export interface ExportedSlide {
   blob: Blob;
@@ -37,6 +39,10 @@ export interface ExportInput {
   preset: PresetId;
   slideCount: number;
   background: string;
+  /** Ajustes de color para todas las fotos; null = sin color. */
+  color: ColorSettings | null;
+  /** Créditos para la última diapositiva; null o vacíos = sin créditos. */
+  credits: Credits | null;
 }
 
 const intersectsX = (a: Rect, window: Rect) => a.x < window.x + window.width && a.x + a.width > window.x;
@@ -48,7 +54,9 @@ const intersectsX = (a: Rect, window: Rect) => a.x < window.x + window.width && 
  * decodificados a la vez, aunque una foto panorámica cruce muchos cortes.
  */
 export async function exportSlides(input: ExportInput): Promise<ExportedSlide[]> {
-  const { layers, cells, cellRadius, preset, slideCount, background } = input;
+  const { layers, cells, cellRadius, preset, slideCount, background, color, credits } = input;
+  // El motor de color se carga solo si hay un Look elegido.
+  const engine = color ? await import("./color/pipeline.ts") : null;
   const { height } = canvasSize(preset, slideCount);
   const windows = sliceWindows(preset, slideCount);
 
@@ -88,12 +96,24 @@ export async function exportSlides(input: ExportInput): Promise<ExportedSlide[]>
     for (const item of items) {
       const touched = windows.flatMap((win, i) => (intersectsX(item.bounds, win) ? [i] : []));
       if (!touched.length) continue;
-      const original = await decodeOriginal(item.imageId, item.size);
+      let original = await decodeOriginal(item.imageId, item.size);
       try {
+        if (engine && color) {
+          const graded = await engine.gradeImage(original, color);
+          original.close();
+          original = graded;
+        }
         for (const i of touched) item.draw(canvases[i]!.ctx, original, windows[i]!);
       } finally {
         original.close();
       }
+    }
+
+    if (credits && hasCredits(credits)) {
+      // Las fuentes de la app se cargan bajo demanda: hay que pedirlas antes de dibujar texto.
+      await Promise.all([document.fonts.load(`500 24px ${CREDIT_FONT_LABEL}`), document.fonts.load(`500 24px ${CREDIT_FONT_VALUE}`)]);
+      const last = windows.length - 1;
+      drawCredits(canvases[last]!.ctx, credits, windows[last]!.width, height, slideCount, windows[last]!.x);
     }
 
     const out: ExportedSlide[] = [];

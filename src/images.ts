@@ -26,6 +26,25 @@ export interface ImageEntry {
   naturalHeight: number;
   /** Hasta que el estado de la app la referencia, `retainOnly` no la libera. */
   claimed: boolean;
+  /** Copia de edición con color (solo la de los últimos ajustes pedidos; `key` = settingsKey). */
+  graded?: { key: string; bitmap: ImageBitmap };
+}
+
+function release(e: ImageEntry): void {
+  e.preview.close();
+  e.graded?.bitmap.close();
+  entries.delete(e.id);
+}
+
+/** Guarda la copia con color de una foto; reemplaza (y libera) la anterior. */
+export function setGraded(id: string, key: string, bitmap: ImageBitmap): void {
+  const e = entries.get(id);
+  if (!e) {
+    bitmap.close();
+    return;
+  }
+  e.graded?.bitmap.close();
+  e.graded = { key, bitmap };
 }
 
 const entries = new Map<string, ImageEntry>();
@@ -72,10 +91,7 @@ export function claimImages(ids: Iterable<string>): void {
 /** Libera las imágenes ya reclamadas que el estado dejó de referenciar. */
 export function retainOnly(used: ReadonlySet<string>): void {
   for (const [id, e] of entries) {
-    if (e.claimed && !used.has(id)) {
-      e.preview.close();
-      entries.delete(id);
-    }
+    if (e.claimed && !used.has(id)) release(e);
   }
 }
 
@@ -83,10 +99,7 @@ export function retainOnly(used: ReadonlySet<string>): void {
 export function discardImages(ids: Iterable<string>): void {
   for (const id of ids) {
     const e = entries.get(id);
-    if (e && !e.claimed) {
-      e.preview.close();
-      entries.delete(id);
-    }
+    if (e && !e.claimed) release(e);
   }
 }
 

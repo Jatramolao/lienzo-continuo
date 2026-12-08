@@ -236,3 +236,56 @@ export function Slider({
     </label>
   );
 }
+
+/**
+ * Selector de Looks de color: "Original" y los Looks curados. Las miniaturas muestran la primera
+ * foto del carrusel con cada Look; mientras no hay foto, solo el nombre.
+ */
+export function LookPicker({
+  looks,
+  value,
+  thumbs,
+  onChange,
+}: {
+  looks: { id: string; name: string; desc: string }[];
+  value: string | null;
+  thumbs: Record<string, string>;
+  onChange: (id: string | null) => void;
+}) {
+  const options = [{ id: "", name: "Original", desc: "Las fotos tal como las subiste." }, ...looks];
+  return (
+    <div className="templates looks" role="group" aria-label="Look de color">
+      {options.map((o) => (
+        <button
+          key={o.id || "original"}
+          type="button"
+          className="template look"
+          aria-pressed={(value ?? "") === o.id}
+          title={o.desc}
+          onClick={() => onChange(o.id || null)}
+        >
+          <span className="look-media">{thumbs[o.id] && <img src={thumbs[o.id]} alt="" />}</span>
+          <span className="template-name">{o.name}</span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/**
+ * Teléfono en vertical: la app cambia a la interfaz de una mano (modo oscuro, barra abajo).
+ * Debe coincidir con la consulta de medios homónima de styles.css.
+ */
+export const PHONE = "(max-width: 760px) and (orientation: portrait)";
+
+export function useIsPhone(): boolean {
+  const [matches, setMatches] = useState(() => window.matchMedia(PHONE).matches);
+  useEffect(() => {
+    const mq = window.matchMedia(PHONE);
+    const onChange = () => setMatches(mq.matches);
+    mq.addEventListener("change", onChange);
+    onChange();
+    return () => mq.removeEventListener("change", onChange);
+  }, []);
+  return matches;
+}

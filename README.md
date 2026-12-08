@@ -5,6 +5,8 @@ Editor web gratuito para crear carruseles de Instagram con **continuidad entre d
 - Todo se ejecuta en el navegador. No hay servidor, cuenta ni subida de archivos: **las fotos nunca salen del dispositivo**.
 - Formatos: 1:1 (1080×1080), 4:5 (1080×1350) y 1,91:1 (1080×566), de 1 a 20 diapositivas.
 - Plantillas de celdas con recorte, espacio y esquinas ajustables; capas libres con arrastre, escala y rotación.
+- Dos pasos: **1. Color** (foto en grande, 7 Looks de un toque, intensidad, brillo, halación y grano; mantener presionada la foto muestra el original) y **2. Carrusel** (el lienzo, con el color ya aplicado). El color se aplica también al exportar, sobre el original.
+- Plantillas de moda (Portada + detalles, Look + 2 detalles, Pasarela, Backstage → pasarela) y créditos (modelo, foto, diseño, evento) en la última diapositiva.
 - Exporta una imagen JPG por diapositiva, o abre la hoja de compartir del móvil.
 
 > "Lienzo continuo" es un nombre provisional.
@@ -27,7 +29,10 @@ npm run build    # comprueba tipos y genera dist/
 | `src/geometry.ts` | Modelo de coordenadas: lienzo continuo, ventanas de corte, encuadre de fotos en celdas. Funciones puras, compartidas por la vista previa y la exportación. |
 | `src/templates.ts` | Plantillas de celdas (funciones puras que devuelven rectángulos). |
 | `src/export.ts` | Renderiza cada diapositiva a su tamaño final; descarga y hoja de compartir. |
-| `src/App.tsx` | Editor (React + Konva). |
+| `src/color/` | Motor de color traído de la app de presets: 7 Looks de un toque (preset + intensidad + Orton/Halación + grano). Se carga solo al elegir un Look. Ver `src/color/README.md`. |
+| `src/ColorStep.tsx` | Paso 1: Color. |
+| `src/credits.ts` | Créditos: posición, tamaño y dibujo, compartidos por la vista previa y la exportación. |
+| `src/App.tsx` | Estado, pasos y editor del carrusel (React + Konva). |
 | `src/ui.tsx` | Piezas de interfaz: marca, borde de película, selector de formato y de plantillas. |
 | `src/styles.css` | Estilo "mesa de luz": tokens de color claro/oscuro, tira de película y diseño adaptable. |
 

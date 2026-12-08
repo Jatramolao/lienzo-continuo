@@ -105,7 +105,77 @@ function evenSlantedXs(n: number, slant: number): number[] {
   return [0, ...Array.from({ length: n }, (_, i) => (i + 1) * step - slant / 2), n];
 }
 
+/** Columnas de alto completo y ancho parecido a `target` diapositivas, repartidas en todo el lienzo. */
+function evenColumnXs(n: number, target: number): number[] {
+  const m = Math.max(1, Math.round(n / target));
+  return Array.from({ length: m + 1 }, (_, i) => (i * n) / m);
+}
+
+// ---- Plantillas de moda ----------------------------------------------------------------------
+// Pensadas para pasarela y lookbook: una foto protagonista de cuerpo entero, detalles de prenda y
+// backstage. Van primero en el selector.
+
+const FASHION: Template[] = [
+  {
+    id: "cover-details",
+    name: "Portada + detalles",
+    description: "La primera diapositiva es el look completo; después, detalles que cruzan los cortes.",
+    cells: ({ slideWidth: w, slideHeight: h, slideCount: n }) => {
+      const out: Point[][] = [rect(0, 0, w, h)];
+      if (n === 1) return out;
+      // Detalles: fila superior desfasada media diapositiva (cruza los cortes) y fila inferior, una por diapositiva.
+      const rest = n - 1;
+      const top = offsetXs(rest, 0.5).map((u) => 1 + u);
+      for (let i = 0; i < top.length - 1; i++) out.push(rect(top[i]! * w, 0, (top[i + 1]! - top[i]!) * w, h * 0.55));
+      for (let k = 1; k < n; k++) out.push(rect(k * w, h * 0.55, w, h * 0.45));
+      return out;
+    },
+  },
+  {
+    id: "look-details",
+    name: "Look + 2 detalles",
+    description: "En cada diapositiva, el look de cuerpo entero y dos detalles de la prenda a un lado.",
+    cells: ({ slideWidth: w, slideHeight: h, slideCount: n }) =>
+      Array.from({ length: n }, (_, i) => {
+        // Alterna el lado del look para que el carrusel tenga ritmo al deslizar.
+        const lookLeft = i % 2 === 0;
+        const lookX = i * w + (lookLeft ? 0 : w * 0.38);
+        const detX = i * w + (lookLeft ? w * 0.62 : 0);
+        return [rect(lookX, 0, w * 0.62, h), rect(detX, 0, w * 0.38, h / 2), rect(detX, h / 2, w * 0.38, h / 2)];
+      }).flat(),
+  },
+  {
+    id: "runway-lineup",
+    name: "Pasarela",
+    description: "Columnas de cuerpo entero, como modelos en fila, que cruzan los cortes.",
+    cells: (ctx) => bandCells(ctx, [{ h: 1, xs: evenColumnXs(ctx.slideCount, 0.7) }]),
+  },
+  {
+    id: "backstage-runway",
+    name: "Backstage → pasarela",
+    description: "Primero una hoja de contactos de backstage; al final, la salida a pasarela a diapositiva completa.",
+    cells: ({ slideWidth: w, slideHeight: h, slideCount: n }) => {
+      if (n === 1) return [rect(0, 0, w / 2, h / 2), rect(w / 2, 0, w / 2, h / 2), rect(0, h / 2, w, h / 2)];
+      const back = Math.ceil(n / 2);
+      const out: Point[][] = [];
+      // Backstage: tres filas de celdas desfasadas en la parte inicial del lienzo.
+      for (const [row, offset] of [[0, 0], [1, 0.5], [2, 0]] as const) {
+        const xs = offsetXs(back, offset);
+        for (let i = 0; i < xs.length - 1; i++) {
+          // Con offset 0 cada fila se parte en dos por diapositiva para que las fotos no queden enormes.
+          const parts = offset === 0 ? 2 : 1;
+          const seg = (xs[i + 1]! - xs[i]!) / parts;
+          for (let p = 0; p < parts; p++) out.push(rect((xs[i]! + p * seg) * w, (row * h) / 3, seg * w, h / 3));
+        }
+      }
+      for (let k = back; k < n; k++) out.push(rect(k * w, 0, w, h));
+      return out;
+    },
+  },
+];
+
 export const TEMPLATES: Template[] = [
+  ...FASHION,
   {
     id: "one-per-slide",
     name: "Una por diapositiva",
