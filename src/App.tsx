@@ -23,20 +23,12 @@ import { claimImages, discardImages, getImage, importImage, retainOnly, setGrade
 import { LOOKS } from "./color/looks.ts";
 import { parseSettings, settingsFromLook, settingsKey, type ColorSettings } from "./color/settings.ts";
 import { ColorStep } from "./ColorStep.tsx";
-import { FilmEdge, FormatPicker, Slider, Stepper, TemplatePicker, Wordmark, useCompactLandscape } from "./ui.tsx";
+import { CREDIT_FIELDS, EMPTY_CREDITS, drawCredits, hasCredits, parseCredits, type Credits } from "./credits.ts";
+import { FilmEdge, FormatPicker, Slider, Stepper, TemplatePicker, Wordmark, useCompactLandscape, useIsPhone } from "./ui.tsx";
+import { BACKGROUND, CANVAS, CellNode, LayerNode } from "./stageNodes.tsx";
+import { PhoneColor } from "./phone/PhoneColor.tsx";
+import { PhoneCarousel } from "./phone/PhoneCarousel.tsx";
 
-/** Fondo del lienzo; forma parte de las imágenes exportadas. */
-const BACKGROUND = "#f8fafc";
-// Colores que dibuja Konva (no lee variables CSS). Ninguno se exporta salvo el fondo.
-const CANVAS = {
-  seam: "#F2A93B",
-  seamUnder: "rgba(26, 21, 18, 0.28)",
-  empty: "#E3E7E5",
-  emptyMark: "#97A09C",
-  outline: "rgba(26, 21, 18, 0.14)",
-  select: "#FFFFFF",
-  selectUnder: "rgba(26, 21, 18, 0.6)",
-};
 /** Margen lateral de la tira de película alrededor del lienzo, en px de pantalla. */
 const FILM_INSET = 12;
 /** Margen superior e inferior de la tira (donde van las perforaciones y la impresión de borde). */
@@ -46,16 +38,6 @@ const MAX_SLIDES = 20;
 
 type Selection = { kind: "layer"; id: string } | { kind: "cell"; index: number } | null;
 
-/**
- * Copia reducida de la foto para dibujarla en el editor; null si ya no está en el registro.
- * Con un Look elegido devuelve la copia con color si ya está lista, y si no, la original.
- */
-function previewOf(imageId: string | undefined, colorKey: string | null): ImageBitmap | null {
-  const e = imageId ? getImage(imageId) : undefined;
-  if (!e) return null;
-  if (colorKey && e.graded?.key === colorKey) return e.graded.bitmap;
-  return e.preview;
-}
 
 const COLOR_KEY = "lienzo:color:v1";
 function loadColor(): ColorSettings | null {
@@ -77,163 +59,20 @@ function saveColor(c: ColorSettings | null): void {
 
 type Step = "color" | "carousel";
 
-function CellNode({
-  cell,
-  radius,
-  photo,
-  colorKey,
-  selected,
-  viewScale,
-  onSelect,
-  onPhotoChange,
-}: {
-  cell: Cell;
-  radius: number;
-  photo: Photo | undefined;
-  colorKey: string | null;
-  selected: boolean;
-  viewScale: number;
-  onSelect: () => void;
-  onPhotoChange: (patch: Partial<Photo>) => void;
-}) {
-  const rect = cell.bounds;
-  const image = previewOf(photo?.imageId, colorKey);
-  const p = photo ? photoRectInCell(rect, photo) : null;
-  const trace = (ctx: Konva.Context) => tracePolygon(ctx, cell.points, radius, -rect.x, -rect.y);
-  const outline = (ctx: Konva.Context, shape: Konva.Shape) => {
-    trace(ctx);
-    ctx.strokeShape(shape);
-  };
-
-  return (
-    <Group x={rect.x} y={rect.y}>
-      <Group clipFunc={trace}>
-        <KRect
-          width={rect.width}
-          height={rect.height}
-          fill={CANVAS.empty}
-          onMouseDown={onSelect}
-          onTouchStart={onSelect}
-        />
-        {photo && image && p && (
-          <KImage
-            image={image}
-            x={p.x}
-            y={p.y}
-            width={p.width}
-            height={p.height}
-            draggable
-            onMouseDown={onSelect}
-            onTouchStart={onSelect}
-            onDragMove={(e) => {
-              const n = e.target;
-              n.x(Math.min(0, Math.max(rect.width - p.width, n.x())));
-              n.y(Math.min(0, Math.max(rect.height - p.height, n.y())));
-            }}
-            onDragEnd={(e) => {
-              onPhotoChange(focusFromOffset(rect, { x: e.target.x(), y: e.target.y(), width: p.width, height: p.height }));
-            }}
-            onWheel={(e) => {
-              e.evt.preventDefault();
-              const factor = e.evt.deltaY < 0 ? 1.08 : 1 / 1.08;
-              onPhotoChange({ zoom: Math.min(MAX_CELL_ZOOM, Math.max(1, photo.zoom * factor)) });
-            }}
-          />
-        )}
-      </Group>
-      {!photo && (
-        <Text
-          text="+"
-          width={rect.width}
-          height={rect.height}
-          align="center"
-          verticalAlign="middle"
-          fontSize={Math.min(rect.width, rect.height) * 0.22}
-          fontStyle="300"
-          fill={CANVAS.emptyMark}
-          listening={false}
-        />
-      )}
-      {selected ? (
-        <>
-          <Shape sceneFunc={outline} stroke={CANVAS.selectUnder} strokeWidth={6 / viewScale} listening={false} />
-          <Shape sceneFunc={outline} stroke={CANVAS.select} strokeWidth={2.5 / viewScale} listening={false} />
-        </>
-      ) : (
-        <Shape sceneFunc={outline} stroke={CANVAS.outline} strokeWidth={1 / viewScale} listening={false} />
-      )}
-    </Group>
-  );
-}
-
-function LayerNode({
-  layer,
-  colorKey,
-  selected,
-  onSelect,
-  onChange,
-}: {
-  layer: Layer;
-  colorKey: string | null;
-  selected: boolean;
-  onSelect: () => void;
-  onChange: (patch: Partial<Layer>) => void;
-}) {
-  const image = previewOf(layer.imageId, colorKey);
-  const nodeRef = useRef<Konva.Image>(null);
-  const trRef = useRef<Konva.Transformer>(null);
-
-  useEffect(() => {
-    if (selected && trRef.current && nodeRef.current) {
-      trRef.current.nodes([nodeRef.current]);
-      trRef.current.getLayer()?.batchDraw();
-    }
-  }, [selected, image]);
-
-  if (!image) return null;
-  return (
-    <>
-      <KImage
-        ref={nodeRef}
-        image={image}
-        x={layer.x}
-        y={layer.y}
-        width={layer.naturalWidth}
-        height={layer.naturalHeight}
-        scaleX={layer.scale}
-        scaleY={layer.scale}
-        rotation={layer.rotation}
-        draggable
-        onMouseDown={onSelect}
-        onTouchStart={onSelect}
-        onDragEnd={(e) => onChange({ x: e.target.x(), y: e.target.y() })}
-        onTransformEnd={(e) => {
-          const n = e.target;
-          onChange({ x: n.x(), y: n.y(), scale: n.scaleX(), rotation: n.rotation() });
-        }}
-      />
-      {selected && (
-        <Transformer
-          ref={trRef}
-          keepRatio
-          rotateEnabled
-          enabledAnchors={["top-left", "top-right", "bottom-left", "bottom-right"]}
-          borderStroke={CANVAS.select}
-          borderStrokeWidth={2}
-          anchorStroke={CANVAS.selectUnder}
-          anchorFill={CANVAS.select}
-          anchorSize={11}
-          anchorCornerRadius={2}
-        />
-      )}
-    </>
-  );
+const CREDITS_KEY = "lienzo:creditos:v1";
+function loadCredits(): Credits {
+  try {
+    const v = localStorage.getItem(CREDITS_KEY);
+    return v ? parseCredits(JSON.parse(v)) : EMPTY_CREDITS;
+  } catch {
+    return EMPTY_CREDITS;
+  }
 }
 
 export function App() {
   const [preset, setPreset] = useState<PresetId>("portrait");
   const [slideCount, setSlideCount] = useState(3);
-  const [templateId, setTemplateId] = useState<string>("grid-2x2");
+  const [templateId, setTemplateId] = useState<string>("cover-details");
   const [gap, setGap] = useState(16);
   const [radius, setRadius] = useState(0);
   const [photos, setPhotos] = useState<Record<number, Photo>>({});
@@ -250,6 +89,20 @@ export function App() {
   };
   const colorKey = color ? settingsKey(color) : null;
   const [activeId, setActiveId] = useState<string | undefined>(undefined);
+  const [credits, setCreditsState] = useState<Credits>(loadCredits);
+  const setCredits = (c: Credits) => {
+    setCreditsState(c);
+    try {
+      localStorage.setItem(CREDITS_KEY, JSON.stringify(c));
+    } catch {
+      /* sin almacenamiento la app funciona igual */
+    }
+  };
+  // Las fuentes de los créditos se cargan bajo demanda: al llegar, se vuelve a dibujar el lienzo.
+  const [, setFontsTick] = useState(0);
+  useEffect(() => {
+    void document.fonts.ready.then(() => setFontsTick((t) => t + 1));
+  }, []);
   /** Sube cada vez que una copia con color queda lista, para volver a dibujar. */
   const [, setGradedTick] = useState(0);
   const [grading, setGrading] = useState(false);
@@ -260,6 +113,7 @@ export function App() {
   const [wrapHeight, setWrapHeight] = useState(0);
   const [viewportHeight, setViewportHeight] = useState(() => window.innerHeight);
   const compact = useCompactLandscape();
+  const phone = useIsPhone();
   const photosRef = useRef(photos);
   photosRef.current = photos;
 
@@ -307,7 +161,7 @@ export function App() {
       window.removeEventListener("resize", onResize);
     };
     // El lienzo solo existe en el paso Carrusel: se vuelve a medir al entrar en él.
-  }, [step]);
+  }, [step, phone]);
 
   // Si la plantilla cambia y la celda seleccionada ya no existe, se deselecciona.
   useEffect(() => {
@@ -370,18 +224,19 @@ export function App() {
 
       // Las imágenes pasan a ser del estado: desde aquí se liberan cuando nadie las referencia.
       claimImages(loaded.map((f) => f.id));
+      // En el teléfono, elegir una foto abre su edición: añadir fotos no debe abrirla sola.
       if (Object.keys(nextPhotos).length) {
         setPhotos((prev) => ({ ...prev, ...nextPhotos }));
-        setSelection({ kind: "cell", index: lastCell });
+        if (!phone) setSelection({ kind: "cell", index: lastCell });
       }
       if (rest.length) {
         const added = rest.map((f) => centeredLayer(crypto.randomUUID(), f.id, f.naturalWidth, f.naturalHeight, canvas));
         setLayers((prev) => [...prev, ...added]);
-        setSelection({ kind: "layer", id: added[added.length - 1]!.id });
+        if (!phone) setSelection({ kind: "layer", id: added[added.length - 1]!.id });
       }
       discardImages(loaded.map((f) => f.id)); // no-op si todas se usaron; cubre cualquier resto sin dueño
     },
-    [canvas, cells],
+    [canvas, cells, phone],
   );
 
   // Libera la memoria de las fotos que ya no están en ninguna celda ni capa.
@@ -528,19 +383,23 @@ export function App() {
   const filledCells: FilledCell[] = cells.flatMap((cell, i) => (photos[i] ? [{ cell, photo: photos[i]! }] : []));
   const hasContent = filledCells.length > 0 || layers.length > 0;
 
+  const makeSlides = () =>
+    exportSlides({
+      layers,
+      cells: filledCells,
+      cellRadius: radius,
+      preset,
+      slideCount,
+      background: BACKGROUND,
+      color,
+      credits,
+    });
+
   const run = async (mode: "download" | "share") => {
     setBusy(true);
     setMessage("");
     try {
-      const slides = await exportSlides({
-        layers,
-        cells: filledCells,
-        cellRadius: radius,
-        preset,
-        slideCount,
-        background: BACKGROUND,
-        color,
-      });
+      const slides = await makeSlides();
       if (mode === "share") {
         const shared = await shareSlides(slides);
         if (!shared) {
@@ -571,6 +430,87 @@ export function App() {
         : cells.length
           ? "Suelta fotos sobre el lienzo o añádelas: se colocan en orden en las celdas vacías."
           : "Suelta fotos sobre el lienzo o añádelas: quedan sueltas para moverlas, escalarlas y girarlas.";
+
+  const fileInput = (
+      <input
+      type="file"
+      accept="image/*"
+      multiple
+      hidden
+      id="file"
+      onChange={(e) => {
+        if (e.target.files) void addFiles(e.target.files, selection?.kind === "cell" ? selection.index : undefined);
+        e.target.value = "";
+      }}
+    />
+  );
+  const pickFiles = () => document.getElementById("file")?.click();
+
+  if (phone) {
+    return (
+      <>
+        {step === "color" ? (
+          <PhoneColor
+            photoIds={usedIds}
+            activeId={shownId}
+            onActive={setActiveId}
+            color={color}
+            onColor={setColor}
+            gradedKey={colorKey}
+            thumbs={lookThumbs}
+            grading={grading}
+            message={message}
+            onAddPhotos={pickFiles}
+            onNext={() => {
+              setSelection(null);
+              setStep("carousel");
+            }}
+          />
+        ) : (
+          <PhoneCarousel
+            preset={preset}
+            onPreset={setPreset}
+            slideCount={slideCount}
+            onSlideCount={setSlideCount}
+            templateId={templateId}
+            onTemplate={setTemplateId}
+            gap={gap}
+            onGap={setGap}
+            radius={radius}
+            onRadius={setRadius}
+            cells={cells}
+            photos={photos}
+            layers={layers}
+            selection={selection}
+            onSelection={setSelection}
+            colorKey={colorKey}
+            colorName={color ? (LOOKS.find((l) => l.id === color.lookId)?.name ?? "Look") : "Original"}
+            grading={grading}
+            credits={credits}
+            onCredits={setCredits}
+            onPatchPhoto={patchPhoto}
+            onPatchLayer={patchLayer}
+            onRemove={removeSelected}
+            onMove={moveSelected}
+            onPickFiles={pickFiles}
+            onBack={() => {
+              setSelection(null);
+              setStep("color");
+            }}
+            onEditColor={(id) => {
+              setActiveId(id);
+              setSelection(null);
+              setStep("color");
+            }}
+            makeSlides={makeSlides}
+            canExport={hasContent}
+            message={message}
+          />
+        )}
+        {fileInput}
+      </>
+    );
+  }
 
   return (
     <div className="app">
@@ -689,6 +629,13 @@ export function App() {
                 ))}
               </KLayer>
               <KLayer listening={false}>
+                {hasCredits(credits) && (
+                  <Shape
+                    sceneFunc={(ctx) =>
+                      drawCredits(ctx._context, credits, PRESETS[preset].width, PRESETS[preset].height, slideCount, 0)
+                    }
+                  />
+                )}
                 {windows.slice(1).map((w) => (
                   <Group key={w.x}>
                     <Line points={[w.x, 0, w.x, canvas.height]} stroke={CANVAS.seamUnder} strokeWidth={4 / viewScale} />
@@ -761,6 +708,36 @@ export function App() {
           </h2>
           <TemplatePicker value={templateId} preset={preset} slideCount={slideCount} onChange={setTemplateId} />
         </section>
+        <section className="group" aria-labelledby="g-credits">
+          <h2 className="eyebrow" id="g-credits">
+            Créditos
+          </h2>
+          <p className="context-hint">Salen en la última diapositiva. Deja vacío lo que no uses.</p>
+          {CREDIT_FIELDS.map((f) => (
+            <label key={f.key} className="field">
+              <span className="field-label">{f.label}</span>
+              <input
+                type="text"
+                value={credits[f.key]}
+                placeholder={f.placeholder}
+                maxLength={80}
+                autoComplete="off"
+                onChange={(e) => setCredits({ ...credits, [f.key]: e.target.value })}
+              />
+            </label>
+          ))}
+          <div className="row">
+            <span className="row-label">Texto</span>
+            <div className="segmented segmented-text segmented-2" role="group" aria-label="Color del texto">
+              <button type="button" className="segment" aria-pressed={credits.tone === "light"} onClick={() => setCredits({ ...credits, tone: "light" })}>
+                Claro
+              </button>
+              <button type="button" className="segment" aria-pressed={credits.tone === "dark"} onClick={() => setCredits({ ...credits, tone: "dark" })}>
+                Oscuro
+              </button>
+            </div>
+          </div>
+        </section>
         <section className="group" aria-labelledby="g-color">
           <h2 className="eyebrow" id="g-color">
             Color
@@ -787,17 +764,7 @@ export function App() {
       </>
       )}
 
-      <input
-        type="file"
-        accept="image/*"
-        multiple
-        hidden
-        id="file"
-        onChange={(e) => {
-          if (e.target.files) void addFiles(e.target.files, selection?.kind === "cell" ? selection.index : undefined);
-          e.target.value = "";
-        }}
-      />
+      {fileInput}
     </div>
   );
 }

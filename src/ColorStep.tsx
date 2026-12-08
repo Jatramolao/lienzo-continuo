@@ -7,7 +7,7 @@ import { getImage } from "./images.ts";
 import { LookPicker, Slider } from "./ui.tsx";
 
 /** Dibuja un bitmap ajustado al ancho de su contenedor (o a `maxHeight`). */
-function BitmapView({ bitmap, className, maxHeight }: { bitmap: ImageBitmap | null; className?: string; maxHeight?: number }) {
+export function BitmapView({ bitmap, className, maxHeight }: { bitmap: ImageBitmap | null; className?: string; maxHeight?: number }) {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     const c = ref.current;
