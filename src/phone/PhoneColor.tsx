@@ -116,7 +116,8 @@ export function PhoneColor({
   const index = activeId ? photoIds.indexOf(activeId) : -1;
   const entry = activeId ? getImage(activeId) : undefined;
   const ready = !!(entry && color && entry.graded?.key === gradedKey);
-  const shown = entry ? (color && ready && !holding ? entry.graded!.bitmap : entry.preview) : null;
+  // Mientras se calcula el ajuste nuevo se sigue viendo la última copia con color, no la original.
+  const shown = entry ? (color && entry.graded && !holding ? entry.graded.bitmap : entry.preview) : null;
   const patch = (p: Partial<ColorSettings>) => color && onColor({ ...color, ...p });
 
   const go = (dir: 1 | -1) => {
@@ -306,7 +307,7 @@ export function PhoneColor({
               <div className="ph-strip" role="group" aria-label="Fotos del carrusel">
                 {photoIds.map((id, i) => {
                   const e = getImage(id);
-                  const bmp = e ? (color && e.graded?.key === gradedKey ? e.graded.bitmap : e.preview) : null;
+                  const bmp = e ? (color && e.graded ? e.graded.bitmap : e.preview) : null;
                   return (
                     <button key={id} type="button" className="ph-thumb" aria-pressed={id === activeId} aria-label={`Ver foto ${i + 1}`} onClick={() => onActive(id)}>
                       <BitmapView bitmap={bmp} className="ph-thumb-img" />
