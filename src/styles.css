@@ -2245,6 +2245,16 @@ input[type="range"]:focus-visible {
     aspect-ratio: 4 / 5;
   }
 
+  /* Fotos: miniaturas más chicas y "Añadir" primero, para que nunca quede fuera de la vista. */
+  .ph-panel .ph-strip:has(.ph-thumb) {
+    grid-template-columns: repeat(auto-fill, minmax(54px, 1fr));
+    gap: 6px;
+  }
+
+  .ph-panel .ph-thumb-add {
+    order: -1;
+  }
+
   .ph-templates .templates {
     grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
   }
