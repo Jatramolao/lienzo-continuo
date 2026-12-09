@@ -14,7 +14,7 @@ Convención: **medido** = comprobado con una prueba o medición en esta sesión;
 2. **Mantener el rendimiento.** Hoy la app va fluida; cualquier función nueva se mide contra la línea base (sección 3).
 3. **Todo en el navegador.** Sin servidor, cuentas ni subida de fotos. Mantiene el coste de operar cerca de cero y es un argumento de privacidad verificable.
 4. **SCRL es referencia, no modelo a copiar.** Se estudia cómo se diseñan estas funciones para decidir qué encaja; no se copian código, plantillas, assets ni marca. "SCRL" nunca se usa como nombre.
-5. **Nombre provisional.** "Lienzo continuo" puede cambiar; aparece en `README.md`, `LICENSE` e `index.html`.
+5. **Nombre: Gafu** (画布, "lienzo"; decidido el 8 dic 2026). Usa la identidad visual de LIBRAPHOTOS.
 
 ## 2. Estado actual (medido)
 

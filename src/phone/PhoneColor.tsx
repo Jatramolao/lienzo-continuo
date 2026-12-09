@@ -5,6 +5,7 @@ import { LOOKS } from "../color/looks.ts";
 import { GRAIN_OPTIONS, isLookDefault, settingsFromLook, type ColorSettings } from "../color/settings.ts";
 import { BitmapView } from "../ColorStep.tsx";
 import { getImage } from "../images.ts";
+import { Wordmark } from "../ui.tsx";
 import { IconAdjust, IconLooks, IconPhotos, IconPlus } from "./icons.tsx";
 
 type Tab = "looks" | "adjust" | "photos";
@@ -208,6 +209,10 @@ export function PhoneColor({
         </div>
       ) : (
         <div className="ph-photo ph-empty">
+          <div className="ph-brand">
+            <Wordmark />
+            <p className="tagline">Carruseles que continúan.</p>
+          </div>
           <p className="ph-empty-title">Empieza por tus fotos</p>
           <p className="ph-note">Elige un Look de color para todas y después arma el carrusel.</p>
           <button type="button" className="ph-cta ph-cta-big" onClick={onAddPhotos}>
