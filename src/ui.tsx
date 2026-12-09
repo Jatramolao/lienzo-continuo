@@ -9,7 +9,7 @@ import { TEMPLATES, templateCells, type Template } from "./templates.ts";
  * Teléfono en horizontal: poco alto. Aquí la página no se desplaza y el lienzo y las herramientas
  * van lado a lado. Debe coincidir con la consulta de medios homónima de styles.css.
  */
-export const COMPACT_LANDSCAPE = "(orientation: landscape) and (max-height: 540px)";
+const COMPACT_LANDSCAPE = "(orientation: landscape) and (max-height: 540px)";
 
 export function useCompactLandscape(): boolean {
   const [matches, setMatches] = useState(() => window.matchMedia(COMPACT_LANDSCAPE).matches);
@@ -282,7 +282,7 @@ export function LookPicker({
  * Teléfono: en vertical por ancho; en horizontal, pantalla baja y táctil. Así, al girar el teléfono
  * se mantiene la interfaz V2 (y lo que se estaba haciendo) en vez de saltar a la de escritorio.
  */
-export const PHONE =
+const PHONE =
   "(max-width: 760px) and (orientation: portrait), (orientation: landscape) and (max-height: 540px) and (pointer: coarse)";
 
 export function useIsPhone(): boolean {

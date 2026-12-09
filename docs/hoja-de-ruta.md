@@ -26,13 +26,13 @@ Convención: **medido** = comprobado con una prueba o medición en esta sesión;
 | 11 plantillas (9 con celdas que cruzan cortes, 2 con diagonales) | Hecho |
 | Exportación JPG por diapositiva y hoja de compartir del móvil | Hecho |
 | Interfaz "mesa de luz": claro y oscuro, miniaturas, fuentes locales | Hecho |
-| Repositorio privado en GitHub, licencia MIT, README | Hecho |
+| Repositorio público en GitHub, licencia MIT, README | Hecho |
 | 19 pruebas automáticas (geometría y plantillas) | En verde |
 | Guardar proyectos, deshacer/rehacer | Sin empezar |
 | Texto, fondo editable, formato personalizado | Sin empezar |
 | Looks de color (motor de la app de presets, 6-12-2026) | Hecho: paso 1 Color (Looks + intensidad, brillo, halación, grano) y paso 2 Carrusel; vista previa y exportación; motor en carga diferida |
 | Ajustes de foto por foto, stickers | Sin empezar |
-| Despliegue público | Sin empezar |
+| Despliegue público | Hecho: Vercel, gafu.libraphotos.com (publica `main`, vista previa por PR) |
 
 ## 3. Rendimiento: línea base y riesgos
 
@@ -57,6 +57,8 @@ Convención: **medido** = comprobado con una prueba o medición en esta sesión;
 
 ## 4. Despliegue
 
+**Vigente (8 dic 2026):** Vercel, proyecto "gafu", dominio gafu.libraphotos.com; publica `main` y crea una vista previa por PR. La tabla de abajo es el análisis previo, conservado como antecedente.
+
 La app es un sitio estático. Lo que importa es que no tenga cortes por tráfico y que los términos admitan una herramienta gratuita.
 
 | Opción | Veredicto | Motivo |
@@ -67,7 +69,7 @@ La app es un sitio estático. Lo que importa es que no tenga cortes por tráfico
 | Vercel Hobby | Posible | Solo uso personal y no comercial (términos oficiales). Una fuente interpreta que un botón de donaciones podría contar como comercial: no confirmado. |
 | Netlify | No recomendada | Muchos reportes de usuarios con sitios que quedan pausados aunque los créditos se hayan renovado. |
 
-**Por verificar antes de publicar:** términos y límites vigentes en la documentación oficial de Cloudflare; que Workers Static Assets respete `public/_headers` para la caché; actualizar `README.md` si se elige Workers en vez de Pages.
+**Por verificar antes de publicar:** términos y límites vigentes en la documentación oficial de Cloudflare; (caché y cabeceras: hoy en `vercel.json`); actualizar `README.md` si se elige Workers en vez de Pages.
 
 **Pendientes de publicación:** nombre del titular en `LICENSE`; el correo visible en el historial de git si el repositorio se hace público; nombre definitivo; dominio propio (opcional, unos 10 USD al año, estimación).
 
@@ -126,7 +128,7 @@ Objetivo: entender cómo se resuelven estas funciones, no replicarlas.
 
 **Etapa B. Publicar**
 4. Decidir titular, nombre y visibilidad; limpiar el historial si hace falta.
-5. Desplegar en Cloudflare Workers Static Assets; actualizar el `README`.
+5. ~~Desplegar~~ Hecho (8 dic 2026): Vercel, gafu.libraphotos.com.
 
 **Etapa C. Que sirva de principio a fin**
 6. Guardar y retomar proyectos (IndexedDB), con deshacer y rehacer. Medir el espacio por proyecto.

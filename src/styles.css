@@ -181,15 +181,6 @@ body {
   color: var(--muted);
 }
 
-.tagline {
-  margin: 8px 0 0;
-  max-width: 48ch;
-  color: var(--muted);
-  font-family: var(--serif);
-  font-style: italic;
-  font-size: 15px;
-}
-
 .actions {
   display: flex;
   gap: 8px;
@@ -889,10 +880,6 @@ input[type="range"]:focus-visible {
     padding-bottom: 14px;
   }
 
-  .tagline {
-    display: none;
-  }
-
   .top {
     align-items: center;
   }
@@ -945,10 +932,6 @@ input[type="range"]:focus-visible {
     align-items: center;
     margin-bottom: 8px;
     padding-bottom: 8px;
-  }
-
-  .tagline {
-    display: none;
   }
 
   .mark {
@@ -2155,11 +2138,6 @@ input[type="range"]:focus-visible {
 
 .ph-brand .mark {
   font-size: 40px;
-}
-
-.ph-brand .tagline {
-  display: block;
-  margin-top: 10px;
 }
 
 /* ---- Teléfono en horizontal ----------------------------------------------
