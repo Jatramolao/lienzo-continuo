@@ -86,7 +86,7 @@ Medido con el emulador del navegador integrado (geometría de los elementos), co
 | **Móvil horizontal** (844×390, 667×375, 568×320) | **Rediseñado y revisado** | Antes: una columna con el lienzo de ~220 px y las herramientas fuera de pantalla (había que desplazar la página). Ahora: lienzo a la izquierda y herramientas a la derecha con desplazamiento propio; la página no se desplaza y todo está a la vista. Lienzo de 523×217, 399×166 y 300×125 px respectivamente. |
 | Teléfono pequeño vertical (320×568) | **No fiable** | El emulador devolvió un tamaño alterado; sin verificar. |
 | Táctil | Parcial | Se añadió el mínimo de 44 px en botones, pasos y deslizadores en dispositivos con puntero grueso; el emulador lo activa (botones de 44 px). Arrastrar y hacer zoom con el dedo no se ha probado. |
-| Aspecto visual del móvil horizontal | **Sin revisar** | Las capturas no estuvieron disponibles (panel oculto); solo hay mediciones. |
+| Aspecto visual del móvil horizontal | **Rediseñado (9 dic)** | El teléfono girado mantiene la V2 (oscura) en vez de saltar a la interfaz de escritorio: foto o lienzo a la izquierda a todo el alto, columna de herramientas a la derecha y hojas laterales. Se conserva el estado al girar. Revisado con capturas en 568×320, 667×375, 844×390 y 932×430 (`docs/capturas/telefono-horizontal/`). La fila anterior aplica solo a ventanas bajas sin pantalla táctil. |
 
 **Hallazgo técnico**: el tamaño del lienzo se mide con un `ResizeObserver`, que al girar el teléfono llega con retraso; se añadió también la medición en el evento `resize`.
 
