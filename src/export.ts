@@ -144,6 +144,16 @@ export async function downloadSlides(slides: ExportedSlide[]): Promise<void> {
   }
 }
 
+/**
+ * iPhone/iPad: Safari manda las descargas a la app Archivos y ninguna página puede escribir en Fotos.
+ * Ahí "Guardar" abre la hoja de compartir, que trae "Guardar imágenes" (van a Fotos).
+ */
+export function savesViaShare(): boolean {
+  if (typeof navigator === "undefined") return false;
+  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  return ios && typeof navigator.canShare === "function";
+}
+
 /** Devuelve true si el navegador pudo abrir la hoja de compartir con los archivos. */
 export async function shareSlides(slides: ExportedSlide[]): Promise<boolean> {
   const files = slides.map((s) => new File([s.blob], s.filename, { type: s.blob.type }));

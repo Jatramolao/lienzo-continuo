@@ -5,7 +5,7 @@ import { Group, Layer as KLayer, Line, Rect as KRect, Shape, Stage } from "react
 import type Konva from "konva";
 import { MAX_CELL_ZOOM, PRESETS, canvasSize, pointInPolygon, sliceWindows, type Cell, type Layer, type Photo, type PresetId } from "../geometry.ts";
 import { CREDIT_FIELDS, drawCredits, hasCredits, type Credits } from "../credits.ts";
-import { downloadSlides, shareSlides, type ExportedSlide } from "../export.ts";
+import { downloadSlides, savesViaShare, shareSlides, type ExportedSlide } from "../export.ts";
 import { BACKGROUND, CANVAS, CellNode, LayerNode } from "../stageNodes.tsx";
 import { TemplatePicker } from "../ui.tsx";
 import { TabBar, TopBar } from "./PhoneColor.tsx";
@@ -112,10 +112,22 @@ function ExportSheet({
   const save = async () => {
     if (!slides) return;
     setBusy(true);
+    setNote("");
     try {
-      await downloadSlides(slides);
-      flash("save");
-      setNote(`${slides.length} ${slides.length === 1 ? "imagen guardada" : "imágenes guardadas"} en Descargas.`);
+      if (savesViaShare()) {
+        // En iPhone la única vía a Fotos es la hoja de compartir: "Guardar imágenes".
+        if (await shareSlides(slides)) flash("save");
+        else {
+          await downloadSlides(slides);
+          setNote("Se guardaron en Archivos › Descargas.");
+        }
+      } else {
+        await downloadSlides(slides);
+        flash("save");
+        setNote(`${slides.length} ${slides.length === 1 ? "imagen guardada" : "imágenes guardadas"} en Descargas.`);
+      }
+    } catch (err) {
+      if (!(err instanceof DOMException && err.name === "AbortError")) setNote(err instanceof Error ? err.message : String(err));
     } finally {
       setBusy(false);
     }
@@ -165,6 +177,7 @@ function ExportSheet({
           )}
         </span>
       </button>
+      {savesViaShare() && !note && <p className="ph-note ph-center">Para guardar en Fotos, elige «Guardar imágenes» en el menú.</p>}
       {note && (
         <p className="ph-status" role="status">
           {note}
