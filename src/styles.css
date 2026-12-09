@@ -1457,6 +1457,104 @@ input[type="range"]:focus-visible {
   color: var(--ph-amber);
 }
 
+/* Número que gira (odómetro) */
+.ph-roll {
+  display: inline-flex;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+
+.ph-roll-col {
+  display: inline-block;
+  width: 0;
+  height: 1.2em;
+  overflow: hidden;
+  transition: width 0.25s ease;
+}
+
+.ph-roll-col[data-on] {
+  width: 0.62em;
+}
+
+.ph-roll-strip {
+  display: flex;
+  flex-direction: column;
+  height: 1000%;
+  transition: transform 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.ph-roll-strip > span {
+  height: 10%;
+  text-align: center;
+}
+
+/* Deslizador tipo dial: marcas que se iluminan + input nativo transparente encima */
+.ph-dial {
+  position: relative;
+  width: 100%;
+  height: 48px;
+}
+
+.ph-dial-ticks {
+  position: absolute;
+  inset: 0 10px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  pointer-events: none;
+}
+
+.ph-dial-tick {
+  width: 1px;
+  height: 12px;
+  background: var(--ph-raise-2);
+  transition: background-color 0.15s ease;
+}
+
+.ph-dial-tick[data-major] {
+  height: 24px;
+}
+
+.ph-dial-tick[data-lit] {
+  background: var(--ph-amber);
+}
+
+.phone input.ph-dial-input {
+  position: absolute;
+  inset: 0;
+  height: 48px;
+  cursor: ew-resize;
+}
+
+.phone input.ph-dial-input::-webkit-slider-runnable-track {
+  height: 48px;
+  background: transparent;
+}
+
+.phone input.ph-dial-input::-webkit-slider-thumb {
+  width: 3px;
+  height: 44px;
+  margin-top: 2px;
+  border: 0;
+  border-radius: 0;
+  background: var(--ph-ink);
+  box-shadow: none;
+}
+
+.phone input.ph-dial-input::-moz-range-track,
+.phone input.ph-dial-input::-moz-range-progress {
+  background: transparent;
+}
+
+.phone input.ph-dial-input::-moz-range-thumb {
+  width: 3px;
+  height: 44px;
+  border: 0;
+  border-radius: 0;
+  background: var(--ph-ink);
+  box-shadow: none;
+}
+
 .phone input[type="range"] {
   width: 100%;
   height: 44px;
@@ -1467,10 +1565,21 @@ input[type="range"]:focus-visible {
 
 /* Barra de herramientas abajo */
 .ph-tabs {
+  position: relative;
   display: flex;
   flex-shrink: 0;
   border-top: 1px solid var(--ph-raise);
   padding: 6px 4px calc(env(safe-area-inset-bottom) + 6px);
+}
+
+/* Marca ámbar que se desliza a la pestaña activa */
+.ph-tabs-mark {
+  position: absolute;
+  top: -1px;
+  left: 4px;
+  height: 2px;
+  background: var(--ph-amber);
+  transition: transform 0.4s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
 .ph-tab {
@@ -1485,6 +1594,10 @@ input[type="range"]:focus-visible {
   font-size: 11px !important;
   color: var(--ph-muted) !important;
   cursor: pointer;
+}
+
+.ph-tab {
+  transition: color 0.3s ease;
 }
 
 .ph-tab[aria-current="page"] {

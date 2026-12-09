@@ -543,7 +543,6 @@ export function App() {
       <header className="top">
         <div className="brand">
           <Wordmark />
-          <p className="tagline">Carruseles que continúan.</p>
         </div>
         <nav className="flow" aria-label="Pasos">
           <button type="button" className="flow-step" aria-current={step === "color" ? "step" : undefined} onClick={() => setStep("color")}>
