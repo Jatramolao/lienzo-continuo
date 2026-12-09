@@ -278,7 +278,12 @@ export function LookPicker({
  * Teléfono en vertical: la app cambia a la interfaz de una mano (modo oscuro, barra abajo).
  * Debe coincidir con la consulta de medios homónima de styles.css.
  */
-export const PHONE = "(max-width: 760px) and (orientation: portrait)";
+/**
+ * Teléfono: en vertical por ancho; en horizontal, pantalla baja y táctil. Así, al girar el teléfono
+ * se mantiene la interfaz V2 (y lo que se estaba haciendo) en vez de saltar a la de escritorio.
+ */
+export const PHONE =
+  "(max-width: 760px) and (orientation: portrait), (orientation: landscape) and (max-height: 540px) and (pointer: coarse)";
 
 export function useIsPhone(): boolean {
   const [matches, setMatches] = useState(() => window.matchMedia(PHONE).matches);
