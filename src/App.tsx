@@ -24,7 +24,7 @@ import { LOOKS } from "./color/looks.ts";
 import { parseSettings, settingsFromLook, settingsKey, type ColorSettings } from "./color/settings.ts";
 import { ColorStep } from "./ColorStep.tsx";
 import { CREDIT_FIELDS, EMPTY_CREDITS, drawCredits, hasCredits, parseCredits, type Credits } from "./credits.ts";
-import { FilmEdge, FormatPicker, Slider, Stepper, TemplatePicker, Wordmark, useCompactLandscape, useIsPhone } from "./ui.tsx";
+import { FilmEdge, Fold, FormatPicker, Slider, Stepper, TemplatePicker, Wordmark, useCompactLandscape, useIsPhone } from "./ui.tsx";
 import { BACKGROUND, CANVAS, CellNode, LayerNode } from "./stageNodes.tsx";
 import { PhoneColor } from "./phone/PhoneColor.tsx";
 import { PhoneCarousel } from "./phone/PhoneCarousel.tsx";
@@ -59,6 +59,8 @@ function saveColor(c: ColorSettings | null): void {
 
 type Step = "color" | "carousel";
 
+const creditSummary = (n: number) => (n === 0 ? "Sin créditos" : n === 1 ? "1 crédito" : `${n} créditos`);
+
 const CREDITS_KEY = "lienzo:creditos:v1";
 function loadCredits(): Credits {
   try {
@@ -82,6 +84,10 @@ export function App() {
   const [message, setMessage] = useState("");
   const [dragging, setDragging] = useState(false);
   const [step, setStep] = useState<Step>("color");
+  /** Sección abierta del panel lateral de escritorio: una a la vez, para no tener que desplazarse. */
+  type FoldId = "design" | "adjust" | "text" | "color";
+  const [openFold, setOpenFold] = useState<FoldId | null>("design");
+  const toggleFold = (id: FoldId) => setOpenFold((cur) => (cur === id ? null : id));
   const [color, setColorState] = useState<ColorSettings | null>(loadColor);
   const setColor = (c: ColorSettings | null) => {
     setColorState(c);
@@ -404,6 +410,7 @@ export function App() {
   }, [removeSelected]);
 
   const selectedCellPhoto = selection?.kind === "cell" ? photos[selection.index] : undefined;
+  const emptyCells = cells.filter((_, i) => !photos[i]).length;
   const filledCells: FilledCell[] = cells.flatMap((cell, i) => (photos[i] ? [{ cell, photo: photos[i]! }] : []));
   const hasContent = filledCells.length > 0 || layers.length > 0;
 
@@ -711,27 +718,47 @@ export function App() {
       </main>
 
       <aside className="side">
-        <section className="group" aria-labelledby="g-format">
-          <h2 className="eyebrow" id="g-format">
-            Formato
-          </h2>
-          <FormatPicker value={preset} onChange={setPreset} />
+        <Fold
+          id="design"
+          title="Diseño"
+          summary={`${template?.name ?? "Libre"} · ${slideCount} diap.`}
+          open={openFold === "design"}
+          onToggle={() => toggleFold("design")}
+        >
           <div className="row">
             <span className="row-label">Diapositivas</span>
             <Stepper value={slideCount} min={1} max={MAX_SLIDES} onChange={setSlideCount} />
           </div>
-        </section>
-        <section className="group" aria-labelledby="g-template">
-          <h2 className="eyebrow" id="g-template">
-            Plantilla
-          </h2>
+          {emptyCells > 0 && (
+            <p className="context-hint fold-warn">
+              {cells.length - emptyCells} de {cells.length} celdas con foto. Las vacías salen en blanco.
+            </p>
+          )}
           <TemplatePicker value={templateId} preset={preset} slideCount={slideCount} onChange={setTemplateId} />
-        </section>
-        <section className="group" aria-labelledby="g-credits">
-          <h2 className="eyebrow" id="g-credits">
-            Créditos
-          </h2>
-          <p className="context-hint">Salen en la última diapositiva. Deja vacío lo que no uses.</p>
+        </Fold>
+        <Fold
+          id="adjust"
+          title="Ajustes"
+          summary={template ? `${PRESETS[preset].ratio} · ${gap} px` : PRESETS[preset].ratio}
+          open={openFold === "adjust"}
+          onToggle={() => toggleFold("adjust")}
+        >
+          <FormatPicker value={preset} onChange={setPreset} />
+          {template && (
+            <>
+              <Slider label="Espacio" min={0} max={80} value={gap} format={(v) => `${v} px`} onChange={setGap} />
+              <Slider label="Esquinas" min={0} max={120} value={radius} format={(v) => `${v} px`} onChange={setRadius} />
+            </>
+          )}
+        </Fold>
+        <Fold
+          id="text"
+          title="Texto"
+          summary={creditSummary(CREDIT_FIELDS.filter((f) => credits[f.key].trim()).length)}
+          open={openFold === "text"}
+          onToggle={() => toggleFold("text")}
+        >
+          <p className="context-hint">Créditos en la última diapositiva. Deja vacío lo que no uses.</p>
           {CREDIT_FIELDS.map((f) => (
             <label key={f.key} className="field">
               <span className="field-label">{f.label}</span>
@@ -756,11 +783,14 @@ export function App() {
               </button>
             </div>
           </div>
-        </section>
-        <section className="group" aria-labelledby="g-color">
-          <h2 className="eyebrow" id="g-color">
-            Color
-          </h2>
+        </Fold>
+        <Fold
+          id="color"
+          title="Color"
+          summary={color ? LOOKS.find((l) => l.id === color.lookId)?.name : "Original"}
+          open={openFold === "color"}
+          onToggle={() => toggleFold("color")}
+        >
           <div className="row">
             <span className="row-label">{color ? LOOKS.find((l) => l.id === color.lookId)?.name : "Original"}</span>
             <button type="button" className="btn btn-quiet" onClick={() => setStep("color")}>
@@ -768,16 +798,7 @@ export function App() {
             </button>
           </div>
           {grading && <p className="context-hint">Aplicando color…</p>}
-        </section>
-        {template && (
-          <section className="group" aria-labelledby="g-cells">
-            <h2 className="eyebrow" id="g-cells">
-              Celdas
-            </h2>
-            <Slider label="Espacio" min={0} max={80} value={gap} format={(v) => `${v} px`} onChange={setGap} />
-            <Slider label="Esquinas" min={0} max={120} value={radius} format={(v) => `${v} px`} onChange={setRadius} />
-          </section>
-        )}
+        </Fold>
         <p className="privacy">Las fotos no salen de este dispositivo: todo se procesa en tu navegador.</p>
       </aside>
       </>

@@ -1,7 +1,7 @@
 // Piezas de interfaz sin estado propio: marca, bordes de película, selector de plantillas,
 // controles de formato y número de diapositivas. Todo el estado vive en App.
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { PRESETS, type PresetId } from "./geometry.ts";
 import { TEMPLATES, templateCells, type Template } from "./templates.ts";
 
@@ -288,4 +288,41 @@ export function useIsPhone(): boolean {
     return () => mq.removeEventListener("change", onChange);
   }, []);
   return matches;
+}
+
+/**
+ * Sección plegable del panel lateral de escritorio. El encabezado muestra un resumen del valor
+ * actual para que, cerrada, se sepa qué tiene sin abrirla.
+ */
+export function Fold({
+  id,
+  title,
+  summary,
+  open,
+  onToggle,
+  children,
+}: {
+  id: string;
+  title: string;
+  summary?: string;
+  open: boolean;
+  onToggle: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <section className={`group fold${open ? " is-open" : ""}`}>
+      <h2 className="fold-head">
+        <button type="button" className="fold-button" aria-expanded={open} aria-controls={`fold-${id}`} onClick={onToggle}>
+          <span className="fold-title">{title}</span>
+          {summary && <span className="fold-summary">{summary}</span>}
+          <span className="fold-chevron" aria-hidden="true" />
+        </button>
+      </h2>
+      {open && (
+        <div className="fold-body" id={`fold-${id}`}>
+          {children}
+        </div>
+      )}
+    </section>
+  );
 }
