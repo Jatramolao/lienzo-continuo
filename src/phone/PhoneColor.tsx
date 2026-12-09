@@ -5,7 +5,9 @@ import { LOOKS } from "../color/looks.ts";
 import { GRAIN_OPTIONS, isLookDefault, settingsFromLook, type ColorSettings } from "../color/settings.ts";
 import { BitmapView } from "../ColorStep.tsx";
 import { getImage } from "../images.ts";
+import { Wordmark } from "../ui.tsx";
 import { IconAdjust, IconLooks, IconPhotos, IconPlus } from "./icons.tsx";
+import { DialSlider, RollingNumber } from "./motion.tsx";
 
 type Tab = "looks" | "adjust" | "photos";
 type Knob = "intensity" | "orton" | "halation" | "grain";
@@ -54,8 +56,16 @@ export function TabBar<T extends string>({
   value: T | null;
   onChange: (id: T) => void;
 }) {
+  const active = value === null ? -1 : tabs.findIndex((t) => t.id === value);
   return (
     <nav className="ph-tabs">
+      {active >= 0 && (
+        <span
+          className="ph-tabs-mark"
+          aria-hidden="true"
+          style={{ width: `calc((100% - 8px) / ${tabs.length})`, transform: `translateX(${active * 100}%)` }}
+        />
+      )}
       {tabs.map((t) => (
         <button
           key={t.id}
@@ -208,6 +218,9 @@ export function PhoneColor({
         </div>
       ) : (
         <div className="ph-photo ph-empty">
+          <div className="ph-brand">
+            <Wordmark />
+          </div>
           <p className="ph-empty-title">Empieza por tus fotos</p>
           <p className="ph-note">Elige un Look de color para todas y después arma el carrusel.</p>
           <button type="button" className="ph-cta ph-cta-big" onClick={onAddPhotos}>
@@ -263,17 +276,14 @@ export function PhoneColor({
                     ))}
                   </div>
                 ) : (
-                  <label className="ph-big-slider">
-                    <span className="ph-big-value">{knobValue}</span>
-                    <input
-                      type="range"
-                      min={0}
-                      max={100}
+                  <div className="ph-big-slider">
+                    <RollingNumber value={knobValue} className="ph-big-value" />
+                    <DialSlider
                       value={knobValue}
-                      aria-label={KNOBS.find((k) => k.id === knob)?.name}
-                      onChange={(e) => patch({ [knob]: Number(e.target.value) })}
+                      label={KNOBS.find((k) => k.id === knob)?.name ?? ""}
+                      onChange={(v) => patch({ [knob]: v })}
                     />
-                  </label>
+                  </div>
                 )}
                 <p className="ph-note">
                   {lookName}

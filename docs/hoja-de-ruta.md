@@ -14,7 +14,7 @@ Convención: **medido** = comprobado con una prueba o medición en esta sesión;
 2. **Mantener el rendimiento.** Hoy la app va fluida; cualquier función nueva se mide contra la línea base (sección 3).
 3. **Todo en el navegador.** Sin servidor, cuentas ni subida de fotos. Mantiene el coste de operar cerca de cero y es un argumento de privacidad verificable.
 4. **SCRL es referencia, no modelo a copiar.** Se estudia cómo se diseñan estas funciones para decidir qué encaja; no se copian código, plantillas, assets ni marca. "SCRL" nunca se usa como nombre.
-5. **Nombre provisional.** "Lienzo continuo" puede cambiar; aparece en `README.md`, `LICENSE` e `index.html`.
+5. **Nombre: Gafu** (画布, "lienzo"; decidido el 8 dic 2026). Usa la identidad visual de LIBRAPHOTOS.
 
 ## 2. Estado actual (medido)
 
@@ -26,13 +26,13 @@ Convención: **medido** = comprobado con una prueba o medición en esta sesión;
 | 11 plantillas (9 con celdas que cruzan cortes, 2 con diagonales) | Hecho |
 | Exportación JPG por diapositiva y hoja de compartir del móvil | Hecho |
 | Interfaz "mesa de luz": claro y oscuro, miniaturas, fuentes locales | Hecho |
-| Repositorio privado en GitHub, licencia MIT, README | Hecho |
+| Repositorio público en GitHub, licencia MIT, README | Hecho |
 | 19 pruebas automáticas (geometría y plantillas) | En verde |
 | Guardar proyectos, deshacer/rehacer | Sin empezar |
 | Texto, fondo editable, formato personalizado | Sin empezar |
 | Looks de color (motor de la app de presets, 6-12-2026) | Hecho: paso 1 Color (Looks + intensidad, brillo, halación, grano) y paso 2 Carrusel; vista previa y exportación; motor en carga diferida |
 | Ajustes de foto por foto, stickers | Sin empezar |
-| Despliegue público | Sin empezar |
+| Despliegue público | Hecho: Vercel, gafu.libraphotos.com (publica `main`, vista previa por PR) |
 
 ## 3. Rendimiento: línea base y riesgos
 
@@ -57,6 +57,8 @@ Convención: **medido** = comprobado con una prueba o medición en esta sesión;
 
 ## 4. Despliegue
 
+**Vigente (8 dic 2026):** Vercel, proyecto "gafu", dominio gafu.libraphotos.com; publica `main` y crea una vista previa por PR. La tabla de abajo es el análisis previo, conservado como antecedente.
+
 La app es un sitio estático. Lo que importa es que no tenga cortes por tráfico y que los términos admitan una herramienta gratuita.
 
 | Opción | Veredicto | Motivo |
@@ -67,7 +69,7 @@ La app es un sitio estático. Lo que importa es que no tenga cortes por tráfico
 | Vercel Hobby | Posible | Solo uso personal y no comercial (términos oficiales). Una fuente interpreta que un botón de donaciones podría contar como comercial: no confirmado. |
 | Netlify | No recomendada | Muchos reportes de usuarios con sitios que quedan pausados aunque los créditos se hayan renovado. |
 
-**Por verificar antes de publicar:** términos y límites vigentes en la documentación oficial de Cloudflare; que Workers Static Assets respete `public/_headers` para la caché; actualizar `README.md` si se elige Workers en vez de Pages.
+**Por verificar antes de publicar:** términos y límites vigentes en la documentación oficial de Cloudflare; (caché y cabeceras: hoy en `vercel.json`); actualizar `README.md` si se elige Workers en vez de Pages.
 
 **Pendientes de publicación:** nombre del titular en `LICENSE`; el correo visible en el historial de git si el repositorio se hace público; nombre definitivo; dominio propio (opcional, unos 10 USD al año, estimación).
 
@@ -86,7 +88,7 @@ Medido con el emulador del navegador integrado (geometría de los elementos), co
 | **Móvil horizontal** (844×390, 667×375, 568×320) | **Rediseñado y revisado** | Antes: una columna con el lienzo de ~220 px y las herramientas fuera de pantalla (había que desplazar la página). Ahora: lienzo a la izquierda y herramientas a la derecha con desplazamiento propio; la página no se desplaza y todo está a la vista. Lienzo de 523×217, 399×166 y 300×125 px respectivamente. |
 | Teléfono pequeño vertical (320×568) | **No fiable** | El emulador devolvió un tamaño alterado; sin verificar. |
 | Táctil | Parcial | Se añadió el mínimo de 44 px en botones, pasos y deslizadores en dispositivos con puntero grueso; el emulador lo activa (botones de 44 px). Arrastrar y hacer zoom con el dedo no se ha probado. |
-| Aspecto visual del móvil horizontal | **Sin revisar** | Las capturas no estuvieron disponibles (panel oculto); solo hay mediciones. |
+| Aspecto visual del móvil horizontal | **Rediseñado (9 dic)** | El teléfono girado mantiene la V2 (oscura) en vez de saltar a la interfaz de escritorio: foto o lienzo a la izquierda a todo el alto, columna de herramientas a la derecha y hojas laterales. Se conserva el estado al girar. Revisado con capturas en 568×320, 667×375, 844×390 y 932×430 (`docs/capturas/telefono-horizontal/`). La fila anterior aplica solo a ventanas bajas sin pantalla táctil. |
 
 **Hallazgo técnico**: el tamaño del lienzo se mide con un `ResizeObserver`, que al girar el teléfono llega con retraso; se añadió también la medición en el evento `resize`.
 
@@ -126,7 +128,7 @@ Objetivo: entender cómo se resuelven estas funciones, no replicarlas.
 
 **Etapa B. Publicar**
 4. Decidir titular, nombre y visibilidad; limpiar el historial si hace falta.
-5. Desplegar en Cloudflare Workers Static Assets; actualizar el `README`.
+5. ~~Desplegar~~ Hecho (8 dic 2026): Vercel, gafu.libraphotos.com.
 
 **Etapa C. Que sirva de principio a fin**
 6. Guardar y retomar proyectos (IndexedDB), con deshacer y rehacer. Medir el espacio por proyecto.

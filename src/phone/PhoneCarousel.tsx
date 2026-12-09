@@ -5,7 +5,7 @@ import { Group, Layer as KLayer, Line, Rect as KRect, Shape, Stage } from "react
 import type Konva from "konva";
 import { MAX_CELL_ZOOM, PRESETS, canvasSize, pointInPolygon, sliceWindows, type Cell, type Layer, type Photo, type PresetId } from "../geometry.ts";
 import { CREDIT_FIELDS, drawCredits, hasCredits, type Credits } from "../credits.ts";
-import { downloadSlides, shareSlides, type ExportedSlide } from "../export.ts";
+import { downloadSlides, savesViaShare, shareSlides, type ExportedSlide } from "../export.ts";
 import { BACKGROUND, CANVAS, CellNode, LayerNode } from "../stageNodes.tsx";
 import { TemplatePicker } from "../ui.tsx";
 import { TabBar, TopBar } from "./PhoneColor.tsx";
@@ -14,8 +14,6 @@ import {
   IconBackward,
   IconFormat,
   IconForward,
-  IconLooks,
-  IconPhotos,
   IconReplace,
   IconTemplate,
   IconText,
@@ -23,8 +21,8 @@ import {
 } from "./icons.tsx";
 
 type Selection = { kind: "layer"; id: string } | { kind: "cell"; index: number } | null;
-type Tab = "template" | "format" | "credits" | "photos";
-type EditAction = "replace" | "color" | "forward" | "backward" | "remove";
+type Tab = "design" | "adjust" | "text";
+type EditAction = "replace" | "forward" | "backward" | "remove";
 
 /** Margen a la izquierda de la diapositiva visible. */
 const EDGE = 16;
@@ -56,16 +54,26 @@ function Sheet({ title, sub, onClose, action, children }: { title: string; sub?:
 function ExportSheet({
   makeSlides,
   info,
+  warning,
   onClose,
 }: {
   makeSlides: () => Promise<ExportedSlide[]>;
   info: string;
+  warning: string;
   onClose: () => void;
 }) {
   const [slides, setSlides] = useState<ExportedSlide[] | null>(null);
   const [urls, setUrls] = useState<string[]>([]);
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
+  const [done, setDone] = useState<"share" | "save" | null>(null);
+  const doneTimer = useRef(0);
+  const flash = (what: "share" | "save") => {
+    setDone(what);
+    clearTimeout(doneTimer.current);
+    doneTimer.current = window.setTimeout(() => setDone(null), 2200);
+  };
+  useEffect(() => () => clearTimeout(doneTimer.current), []);
 
   // Las diapositivas se preparan al abrir la hoja: así "Compartir" abre el menú en el mismo toque
   // (el navegador lo rechaza si pasa demasiado tiempo entre el toque y la llamada).
@@ -93,7 +101,8 @@ function ExportSheet({
     setBusy(true);
     setNote("");
     try {
-      if (!(await shareSlides(slides))) setNote("Este navegador no puede compartir archivos. Usa Guardar en el teléfono.");
+      if (await shareSlides(slides)) flash("share");
+      else setNote("Este navegador no puede compartir archivos. Usa Guardar en el teléfono.");
     } catch (err) {
       if (!(err instanceof DOMException && err.name === "AbortError")) setNote(err instanceof Error ? err.message : String(err));
     } finally {
@@ -103,9 +112,22 @@ function ExportSheet({
   const save = async () => {
     if (!slides) return;
     setBusy(true);
+    setNote("");
     try {
-      await downloadSlides(slides);
-      setNote(`${slides.length} ${slides.length === 1 ? "imagen guardada" : "imágenes guardadas"} en Descargas.`);
+      if (savesViaShare()) {
+        // En iPhone la única vía a Fotos es la hoja de compartir: "Guardar imágenes".
+        if (await shareSlides(slides)) flash("save");
+        else {
+          await downloadSlides(slides);
+          setNote("Se guardaron en Archivos › Descargas.");
+        }
+      } else {
+        await downloadSlides(slides);
+        flash("save");
+        setNote(`${slides.length} ${slides.length === 1 ? "imagen guardada" : "imágenes guardadas"} en Descargas.`);
+      }
+    } catch (err) {
+      if (!(err instanceof DOMException && err.name === "AbortError")) setNote(err instanceof Error ? err.message : String(err));
     } finally {
       setBusy(false);
     }
@@ -123,12 +145,39 @@ function ExportSheet({
             ))
           : !note && <p className="ph-note ph-note-pad">Preparando las diapositivas…</p>}
       </div>
-      <button type="button" className="ph-cta ph-cta-block" disabled={!slides || busy} onClick={share}>
-        Compartir en Instagram
+      {warning && <p className="ph-status">{warning}</p>}
+      <button
+        type="button"
+        className="ph-cta ph-cta-block ph-progress"
+        data-state={!slides && !note ? "loading" : done === "share" ? "done" : undefined}
+        disabled={!slides || busy}
+        onClick={share}
+      >
+        <span className="ph-progress-bar" aria-hidden="true" />
+        <span className="ph-progress-label" key={!slides ? "loading" : done === "share" ? "done" : "ready"}>
+          {!slides && !note ? (
+            "Preparando diapositivas…"
+          ) : done === "share" ? (
+            <>
+              <IconCheckDraw /> Compartido
+            </>
+          ) : (
+            "Compartir en Instagram"
+          )}
+        </span>
       </button>
-      <button type="button" className="ph-outline ph-cta-block" disabled={!slides || busy} onClick={save}>
-        Guardar en el teléfono
+      <button type="button" className="ph-outline ph-cta-block ph-progress" data-state={done === "save" ? "done-outline" : undefined} disabled={!slides || busy} onClick={save}>
+        <span className="ph-progress-label" key={done === "save" ? "done" : "ready"}>
+          {done === "save" ? (
+            <>
+              <IconCheckDraw /> Guardado
+            </>
+          ) : (
+            "Guardar en el teléfono"
+          )}
+        </span>
       </button>
+      {savesViaShare() && !note && <p className="ph-note ph-center">Para guardar en Fotos, elige «Guardar imágenes» en el menú.</p>}
       {note && (
         <p className="ph-status" role="status">
           {note}
@@ -136,6 +185,15 @@ function ExportSheet({
       )}
       <p className="ph-note ph-center">Las fotos no salen de este teléfono: todo se procesa en tu navegador.</p>
     </Sheet>
+  );
+}
+
+/** Check que se dibuja al aparecer (confirmación de Compartir / Guardar). */
+function IconCheckDraw() {
+  return (
+    <svg className="ph-check" width="18" height="18" viewBox="0 0 20 20" aria-hidden="true">
+      <path d="M4 10.5 L8.5 15 L16 6" fill="none" stroke="currentColor" strokeWidth="2.5" />
+    </svg>
   );
 }
 
@@ -181,13 +239,12 @@ export function PhoneCarousel(props: {
   /** Abre el selector de archivos; con una celda elegida, la primera foto va ahí. */
   onPickFiles: () => void;
   onBack: () => void;
-  onEditColor: (imageId: string) => void;
   makeSlides: () => Promise<ExportedSlide[]>;
   canExport: boolean;
   message: string;
 }) {
   const { preset, slideCount, cells, photos, layers, selection, colorKey, credits } = props;
-  const [tab, setTab] = useState<Tab>("template");
+  const [tab, setTab] = useState<Tab>("design");
   const [exporting, setExporting] = useState(false);
   const [box, setBox] = useState({ w: 390, h: 420 });
   const [current, setCurrent] = useState(0);
@@ -240,6 +297,7 @@ export function PhoneCarousel(props: {
   const selPhoto = selection?.kind === "cell" ? photos[selection.index] : undefined;
   const selLayer = selection?.kind === "layer" ? layers.find((l) => l.id === selection.id) : undefined;
   const selImageId = selPhoto?.imageId ?? selLayer?.imageId;
+  const emptyCells = cells.filter((_, i) => !photos[i]).length;
   const filledOrder = Object.keys(photos)
     .map(Number)
     .sort((a, b) => a - b);
@@ -254,7 +312,6 @@ export function PhoneCarousel(props: {
 
   const doAction = (a: EditAction) => {
     if (a === "replace") props.onPickFiles();
-    else if (a === "color" && selImageId) props.onEditColor(selImageId);
     else if (a === "forward") props.onMove(1);
     else if (a === "backward") props.onMove(-1);
     else if (a === "remove") {
@@ -392,26 +449,11 @@ export function PhoneCarousel(props: {
           </>
         ) : (
           <>
-            {(tab === "template" || tab === "credits") && (
+            {(tab === "design" || tab === "text") && (
               <>
                 <h2 className="ph-eyebrow">Plantilla</h2>
                 <div className="ph-templates">
                   <TemplatePicker value={props.templateId} preset={preset} slideCount={slideCount} onChange={props.onTemplate} />
-                </div>
-                <p className="ph-note">{props.grading ? "Aplicando color…" : "Toca una foto para editarla"}</p>
-              </>
-            )}
-            {tab === "format" && (
-              <div className="ph-form">
-                <div className="ph-row">
-                  <span className="ph-row-label">Proporción</span>
-                  <div className="ph-chips" role="group" aria-label="Proporción">
-                    {(Object.entries(PRESETS) as [PresetId, (typeof PRESETS)[PresetId]][]).map(([id, q]) => (
-                      <button key={id} type="button" className="ph-chip ph-chip-mono" aria-pressed={preset === id} onClick={() => props.onPreset(id)}>
-                        {q.ratio}
-                      </button>
-                    ))}
-                  </div>
                 </div>
                 <div className="ph-row">
                   <span className="ph-row-label">Diapositivas</span>
@@ -427,7 +469,28 @@ export function PhoneCarousel(props: {
                     </button>
                   </div>
                 </div>
-                {props.templateId && (
+                <p className={`ph-note${emptyCells ? " ph-note-warn" : ""}`}>
+                  {props.grading
+                    ? "Aplicando color…"
+                    : emptyCells
+                      ? `${cells.length - emptyCells} de ${cells.length} celdas con foto · toca una vacía para añadir`
+                      : "Toca una foto para editarla"}
+                </p>
+              </>
+            )}
+            {tab === "adjust" && (
+              <div className="ph-form">
+                <div className="ph-row">
+                  <span className="ph-row-label">Proporción</span>
+                  <div className="ph-chips" role="group" aria-label="Proporción">
+                    {(Object.entries(PRESETS) as [PresetId, (typeof PRESETS)[PresetId]][]).map(([id, q]) => (
+                      <button key={id} type="button" className="ph-chip ph-chip-mono" aria-pressed={preset === id} onClick={() => props.onPreset(id)}>
+                        {q.ratio}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                {props.templateId ? (
                   <>
                     <label className="ph-row-slider ph-row-inline">
                       <span className="ph-row-label">Espacio</span>
@@ -440,15 +503,9 @@ export function PhoneCarousel(props: {
                       <span className="ph-row-value">{props.radius} px</span>
                     </label>
                   </>
+                ) : (
+                  <p className="ph-note">Espacio y esquinas se ajustan en las plantillas con celdas.</p>
                 )}
-              </div>
-            )}
-            {tab === "photos" && (
-              <div className="ph-form">
-                <button type="button" className="ph-outline ph-cta-block" onClick={() => props.onPickFiles()}>
-                  Añadir fotos
-                </button>
-                <p className="ph-note">Se colocan en orden en las celdas vacías. Para cambiar una, tócala en el lienzo.</p>
               </div>
             )}
           </>
@@ -462,36 +519,40 @@ export function PhoneCarousel(props: {
 
       {editing ? (
         <TabBar<EditAction>
-          tabs={[
-            { id: "replace", name: selPhoto ? "Cambiar" : "Añadir", icon: <IconReplace />, disabled: !!selLayer },
-            { id: "color", name: "Color", icon: <IconLooks />, disabled: !selImageId },
-            { id: "forward", name: "Adelante", icon: <IconForward />, disabled: !selLayer },
-            { id: "backward", name: "Atrás", icon: <IconBackward />, disabled: !selLayer },
-            { id: "remove", name: "Quitar", icon: <IconTrash />, danger: true, disabled: !selImageId },
-          ]}
+          tabs={
+            selLayer
+              ? [
+                  { id: "forward", name: "Adelante", icon: <IconForward /> },
+                  { id: "backward", name: "Atrás", icon: <IconBackward /> },
+                  { id: "remove", name: "Quitar", icon: <IconTrash />, danger: true },
+                ]
+              : [
+                  { id: "replace", name: selPhoto ? "Cambiar foto" : "Añadir foto", icon: <IconReplace /> },
+                  ...(selPhoto ? [{ id: "remove" as const, name: "Quitar", icon: <IconTrash />, danger: true }] : []),
+                ]
+          }
           value={null}
           onChange={doAction}
         />
       ) : (
         <TabBar<Tab>
           tabs={[
-            { id: "template", name: "Plantilla", icon: <IconTemplate /> },
-            { id: "format", name: "Formato", icon: <IconFormat /> },
-            { id: "credits", name: "Créditos", icon: <IconText /> },
-            { id: "photos", name: "Fotos", icon: <IconPhotos /> },
+            { id: "design", name: "Diseño", icon: <IconTemplate /> },
+            { id: "adjust", name: "Ajustes", icon: <IconFormat /> },
+            { id: "text", name: "Texto", icon: <IconText /> },
           ]}
           value={tab}
           onChange={setTab}
         />
       )}
 
-      {tab === "credits" && !editing && (
+      {tab === "text" && !editing && (
         <Sheet
           title="Créditos"
           sub="Salen en la última diapositiva"
-          onClose={() => setTab("template")}
+          onClose={() => setTab("design")}
           action={
-            <button type="button" className="ph-cta" onClick={() => setTab("template")}>
+            <button type="button" className="ph-cta" onClick={() => setTab("design")}>
               Listo
             </button>
           }
@@ -527,6 +588,7 @@ export function PhoneCarousel(props: {
         <ExportSheet
           makeSlides={props.makeSlides}
           info={`${slideCount} ${slideCount === 1 ? "diapositiva" : "diapositivas"} · JPG ${p.width}×${p.height} · en orden`}
+          warning={emptyCells ? `${emptyCells} ${emptyCells === 1 ? "celda vacía saldrá" : "celdas vacías saldrán"} en blanco.` : ""}
           onClose={() => setExporting(false)}
         />
       )}

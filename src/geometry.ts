@@ -43,7 +43,7 @@ export function canvasSize(preset: PresetId, slideCount: number): { width: numbe
 }
 
 /** Ventana de recorte de la diapositiva `index` en coordenadas del lienzo. */
-export function sliceWindow(preset: PresetId, index: number): Rect {
+function sliceWindow(preset: PresetId, index: number): Rect {
   const s = PRESETS[preset];
   return { x: index * s.width, y: 0, width: s.width, height: s.height };
 }

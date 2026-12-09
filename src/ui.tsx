@@ -1,7 +1,7 @@
 // Piezas de interfaz sin estado propio: marca, bordes de película, selector de plantillas,
 // controles de formato y número de diapositivas. Todo el estado vive en App.
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { PRESETS, type PresetId } from "./geometry.ts";
 import { TEMPLATES, templateCells, type Template } from "./templates.ts";
 
@@ -9,7 +9,7 @@ import { TEMPLATES, templateCells, type Template } from "./templates.ts";
  * Teléfono en horizontal: poco alto. Aquí la página no se desplaza y el lienzo y las herramientas
  * van lado a lado. Debe coincidir con la consulta de medios homónima de styles.css.
  */
-export const COMPACT_LANDSCAPE = "(orientation: landscape) and (max-height: 540px)";
+const COMPACT_LANDSCAPE = "(orientation: landscape) and (max-height: 540px)";
 
 export function useCompactLandscape(): boolean {
   const [matches, setMatches] = useState(() => window.matchMedia(COMPACT_LANDSCAPE).matches);
@@ -23,15 +23,17 @@ export function useCompactLandscape(): boolean {
   return matches;
 }
 
-/** Nombre de la herramienta, con un corte de diapositiva que atraviesa la palabra "continuo". */
+/** Nombre de la app, con un corte de diapositiva que atraviesa la palabra: la marca hace lo que hace la herramienta. */
 export function Wordmark() {
   return (
-    <h1 className="mark">
-      lienzo{" "}
-      <span className="mark-word">
-        conti
-        <span className="mark-seam" aria-hidden="true" />
-        nuo
+    <h1 className="mark" aria-label="Gafu">
+      <span aria-hidden="true">
+        GA
+        <span className="mark-seam" />
+        FU
+      </span>
+      <span className="mark-kanji" aria-hidden="true" lang="ja">
+        画布
       </span>
     </h1>
   );
@@ -276,7 +278,12 @@ export function LookPicker({
  * Teléfono en vertical: la app cambia a la interfaz de una mano (modo oscuro, barra abajo).
  * Debe coincidir con la consulta de medios homónima de styles.css.
  */
-export const PHONE = "(max-width: 760px) and (orientation: portrait)";
+/**
+ * Teléfono: en vertical por ancho; en horizontal, pantalla baja y táctil. Así, al girar el teléfono
+ * se mantiene la interfaz V2 (y lo que se estaba haciendo) en vez de saltar a la de escritorio.
+ */
+const PHONE =
+  "(max-width: 760px) and (orientation: portrait), (orientation: landscape) and (max-height: 540px) and (pointer: coarse)";
 
 export function useIsPhone(): boolean {
   const [matches, setMatches] = useState(() => window.matchMedia(PHONE).matches);
@@ -288,4 +295,41 @@ export function useIsPhone(): boolean {
     return () => mq.removeEventListener("change", onChange);
   }, []);
   return matches;
+}
+
+/**
+ * Sección plegable del panel lateral de escritorio. El encabezado muestra un resumen del valor
+ * actual para que, cerrada, se sepa qué tiene sin abrirla.
+ */
+export function Fold({
+  id,
+  title,
+  summary,
+  open,
+  onToggle,
+  children,
+}: {
+  id: string;
+  title: string;
+  summary?: string;
+  open: boolean;
+  onToggle: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <section className={`group fold${open ? " is-open" : ""}`}>
+      <h2 className="fold-head">
+        <button type="button" className="fold-button" aria-expanded={open} aria-controls={`fold-${id}`} onClick={onToggle}>
+          <span className="fold-title">{title}</span>
+          {summary && <span className="fold-summary">{summary}</span>}
+          <span className="fold-chevron" aria-hidden="true" />
+        </button>
+      </h2>
+      {open && (
+        <div className="fold-body" id={`fold-${id}`}>
+          {children}
+        </div>
+      )}
+    </section>
+  );
 }
