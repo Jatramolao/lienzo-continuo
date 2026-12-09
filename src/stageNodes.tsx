@@ -7,16 +7,16 @@ import { MAX_CELL_ZOOM, focusFromOffset, photoRectInCell, tracePolygon, type Cel
 import { getImage } from "./images.ts";
 
 /** Fondo del lienzo; forma parte de las imágenes exportadas. */
-export const BACKGROUND = "#f8fafc";
+export const BACKGROUND = "#ffffff";
 // Colores que dibuja Konva (no lee variables CSS). Ninguno se exporta salvo el fondo.
 export const CANVAS = {
-  seam: "#F2A93B",
-  seamUnder: "rgba(26, 21, 18, 0.28)",
-  empty: "#E3E7E5",
-  emptyMark: "#97A09C",
-  outline: "rgba(26, 21, 18, 0.14)",
+  seam: "#F7A810",
+  seamUnder: "rgba(0, 0, 0, 0.28)",
+  empty: "#E6E6E6",
+  emptyMark: "#999999",
+  outline: "rgba(0, 0, 0, 0.14)",
   select: "#FFFFFF",
-  selectUnder: "rgba(26, 21, 18, 0.6)",
+  selectUnder: "rgba(0, 0, 0, 0.6)",
 };
 
 /**

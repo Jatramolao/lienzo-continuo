@@ -120,7 +120,7 @@ export async function exportSlides(input: ExportInput): Promise<ExportedSlide[]>
     for (const [i, { canvas }] of canvases.entries()) {
       out.push({
         blob: await canvasToBlob(canvas, "image/jpeg", 0.95),
-        filename: `lienzo_${String(i + 1).padStart(2, "0")}.jpg`,
+        filename: `gafu_${String(i + 1).padStart(2, "0")}.jpg`,
       });
       canvas.width = 0; // libera la memoria de la diapositiva ya codificada
     }

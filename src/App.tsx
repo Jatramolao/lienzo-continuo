@@ -543,7 +543,7 @@ export function App() {
       <header className="top">
         <div className="brand">
           <Wordmark />
-          <p className="tagline">Carruseles de Instagram que continúan de una diapositiva a la siguiente.</p>
+          <p className="tagline">Carruseles que continúan.</p>
         </div>
         <nav className="flow" aria-label="Pasos">
           <button type="button" className="flow-step" aria-current={step === "color" ? "step" : undefined} onClick={() => setStep("color")}>

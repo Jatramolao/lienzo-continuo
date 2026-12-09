@@ -23,15 +23,17 @@ export function useCompactLandscape(): boolean {
   return matches;
 }
 
-/** Nombre de la herramienta, con un corte de diapositiva que atraviesa la palabra "continuo". */
+/** Nombre de la app, con un corte de diapositiva que atraviesa la palabra: la marca hace lo que hace la herramienta. */
 export function Wordmark() {
   return (
-    <h1 className="mark">
-      lienzo{" "}
-      <span className="mark-word">
-        conti
-        <span className="mark-seam" aria-hidden="true" />
-        nuo
+    <h1 className="mark" aria-label="Gafu">
+      <span aria-hidden="true">
+        GA
+        <span className="mark-seam" />
+        FU
+      </span>
+      <span className="mark-kanji" aria-hidden="true" lang="ja">
+        画布
       </span>
     </h1>
   );

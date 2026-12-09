@@ -1,67 +1,79 @@
-/* Lienzo continuo — "mesa de luz".
-   La página es una mesa de luz; el lienzo, una tira de negativo sobre ella. El ámbar de la
-   impresión de borde de la película marca todo lo que tiene que ver con los cortes. */
+/* Gafu — marca LIBRAPHOTOS aplicada a la "mesa de luz".
+   Tokens del sitio libraphotos.com (LIBRAPHOTOS_MASTER.md): negro y blanco, ámbar #F7A810 como
+   acento, violeta #4B0082 como quiebre; Syne, IBM Plex Mono y Lora; esquinas rectas (radio 0).
+   El ámbar sigue marcando todo lo que tiene que ver con los cortes. */
 
 :root {
-  --sans: "Familjen Grotesk Variable", system-ui, sans-serif;
-  --display: "Anybody Variable", var(--sans);
-  --mono: "Martian Mono Variable", ui-monospace, monospace;
+  --sans: "Syne Variable", "Avenir Next", system-ui, sans-serif;
+  --display: var(--sans);
+  --serif: "Lora", Georgia, serif;
+  --mono: "IBM Plex Mono", ui-monospace, monospace;
 
-  --seam: #f2a93b;
+  /* Paleta de la marca */
+  --negro: #000000;
+  --blanco: #ffffff;
+  --amber: #f7a810;
+  --violet: #4b0082;
+  --gray-dark: #333333;
+  --gray-mid: #666666;
+  --gray-light: #cccccc;
+  --paper-text: #f0f0f0;
 
-  /* Claro: mesa de luz encendida */
-  --table: #eef1ef;
-  --table-glow: #fbfcfb;
-  --surface: #fafbfa;
-  --hover: rgba(25, 28, 30, 0.05);
-  --ink: #191c1e;
-  --muted: #5c6461;
-  --rule: #d6dcd9;
-  --rule-strong: #bec6c2;
-  --film: #1a1512;
-  --film-edge: rgba(255, 255, 255, 0.05);
+  --seam: var(--amber);
+
+  /* Claro: zona OBRA del sitio (papel blanco, tinta negra) */
+  --table: #f0f0f0;
+  --table-glow: var(--blanco);
+  --surface: var(--blanco);
+  --hover: rgba(0, 0, 0, 0.05);
+  --ink: var(--negro);
+  --muted: var(--gray-mid);
+  --rule: var(--gray-light);
+  --rule-strong: #999999;
+  --film: var(--negro);
+  --film-edge: rgba(255, 255, 255, 0.06);
   --hole: var(--table);
-  --edge-print: #e9a13a;
-  --shadow: rgba(26, 21, 18, 0.5);
-  --primary-bg: #1a1512;
-  --primary-fg: #fbfcfb;
-  --selected-bg: #191c1e;
-  --selected-fg: #fafbfa;
-  --focus: #8a4b00;
-  --status: #8a4b00;
-  --tag-bg: #e1e6e3;
-  --thumb-paper: #ffffff;
-  --thumb-cell: #cbd2ce;
-  --thumb-cell-on: #949e99;
+  --edge-print: var(--amber);
+  --shadow: rgba(0, 0, 0, 0.45);
+  --primary-bg: var(--negro);
+  --primary-fg: var(--blanco);
+  --selected-bg: var(--negro);
+  --selected-fg: var(--blanco);
+  --focus: var(--violet);
+  --status: var(--violet);
+  --tag-bg: #e4e4e4;
+  --thumb-paper: var(--blanco);
+  --thumb-cell: var(--gray-light);
+  --thumb-cell-on: var(--gray-mid);
 
   color-scheme: light dark;
 }
 
 @media (prefers-color-scheme: dark) {
-  /* Oscuro: cuarto oscuro */
+  /* Oscuro: zona noche del sitio */
   :root {
-    --table: #141110;
-    --table-glow: #1d1816;
-    --surface: #1e1a18;
-    --hover: rgba(236, 231, 226, 0.06);
-    --ink: #ece7e2;
-    --muted: #a39b94;
-    --rule: #2f2a27;
-    --rule-strong: #443d39;
-    --film: #090706;
-    --film-edge: rgba(255, 255, 255, 0.07);
-    --hole: #2e2724;
+    --table: var(--negro);
+    --table-glow: #141414;
+    --surface: #111111;
+    --hover: rgba(240, 240, 240, 0.06);
+    --ink: var(--paper-text);
+    --muted: #9a9a9a;
+    --rule: var(--gray-dark);
+    --rule-strong: #4d4d4d;
+    --film: var(--negro);
+    --film-edge: rgba(255, 255, 255, 0.08);
+    --hole: #262626;
     --shadow: rgba(0, 0, 0, 0.8);
-    --primary-bg: #f2a93b;
-    --primary-fg: #1a1512;
-    --selected-bg: #ece7e2;
-    --selected-fg: #141110;
-    --focus: #f2a93b;
-    --status: #f2a93b;
-    --tag-bg: #2a2421;
-    --thumb-paper: #2a2522;
-    --thumb-cell: #4a433e;
-    --thumb-cell-on: #8f857d;
+    --primary-bg: var(--amber);
+    --primary-fg: var(--negro);
+    --selected-bg: var(--paper-text);
+    --selected-fg: var(--negro);
+    --focus: var(--amber);
+    --status: var(--amber);
+    --tag-bg: #1f1f1f;
+    --thumb-paper: #1f1f1f;
+    --thumb-cell: #404040;
+    --thumb-cell-on: #8c8c8c;
   }
 }
 
@@ -139,30 +151,43 @@ body {
 /* ---- Marca --------------------------------------------------------------- */
 
 .mark {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
   margin: 0;
   font-family: var(--display);
-  font-stretch: 140%;
-  font-weight: 780;
-  font-size: clamp(24px, 2.6vw, 34px);
+  font-weight: 800;
+  font-size: clamp(26px, 2.8vw, 36px);
   line-height: 1;
-  letter-spacing: -0.015em;
+  letter-spacing: -0.02em;
 }
 
-/* El corte atraviesa la palabra "continuo": la marca hace lo que hace la herramienta. */
+/* El corte atraviesa la palabra: la marca hace lo que hace la herramienta. */
 .mark-seam {
   display: inline-block;
   width: 0;
-  height: 1.36em;
-  margin: 0 0.05em;
-  vertical-align: -0.24em;
+  height: 1.3em;
+  margin: 0 0.06em;
+  vertical-align: -0.22em;
   border-left: 2px dashed var(--seam);
+}
+
+/* 画布 (gafu) = "lienzo": firma pequeña en mono junto al nombre. */
+.mark-kanji {
+  font-family: var(--mono);
+  font-weight: 400;
+  font-size: 0.36em;
+  letter-spacing: 0.2em;
+  color: var(--muted);
 }
 
 .tagline {
   margin: 8px 0 0;
   max-width: 48ch;
   color: var(--muted);
-  font-size: 14px;
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: 15px;
 }
 
 .actions {
@@ -177,7 +202,7 @@ body {
   font: 500 14px/1 var(--sans);
   padding: 11px 15px;
   border: 1px solid var(--rule-strong);
-  border-radius: 6px;
+  border-radius: 0;
   background: var(--surface);
   color: var(--ink);
   cursor: pointer;
@@ -234,7 +259,7 @@ body {
 .film {
   position: relative;
   padding-block: 34px;
-  border-radius: 4px;
+  border-radius: 0;
   background: var(--film);
   box-shadow:
     0 0 0 1px var(--film-edge),
@@ -280,7 +305,6 @@ body {
   right: var(--inset);
   height: 12px;
   font-family: var(--mono);
-  font-stretch: 75%;
   font-size: 9.5px;
   font-weight: 500;
   line-height: 12px;
@@ -328,12 +352,11 @@ body {
 
 .context-tag {
   font-family: var(--mono);
-  font-stretch: 85%;
   font-size: 11px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   padding: 6px 9px;
-  border-radius: 4px;
+  border-radius: 0;
   background: var(--tag-bg);
 }
 
@@ -354,7 +377,6 @@ body {
   margin: 0;
   min-height: 1.5em;
   font-family: var(--mono);
-  font-stretch: 85%;
   font-size: 12px;
   color: var(--status);
 }
@@ -372,7 +394,6 @@ body {
   gap: 10px;
   margin: 0;
   font-family: var(--mono);
-  font-stretch: 85%;
   font-size: 10.5px;
   font-weight: 500;
   letter-spacing: 0.14em;
@@ -404,7 +425,7 @@ body {
   gap: 3px;
   padding: 3px;
   border: 1px solid var(--rule-strong);
-  border-radius: 7px;
+  border-radius: 0;
   background: var(--surface);
 }
 
@@ -417,7 +438,7 @@ body {
   min-height: 62px;
   padding: 9px 4px 8px;
   border: 0;
-  border-radius: 5px;
+  border-radius: 0;
   background: transparent;
   color: var(--muted);
   font: inherit;
@@ -440,12 +461,11 @@ body {
   display: block;
   height: 24px;
   border: 1.5px solid currentColor;
-  border-radius: 2px;
+  border-radius: 0;
 }
 
 .segment-label {
   font-family: var(--mono);
-  font-stretch: 85%;
   font-size: 11px;
 }
 
@@ -453,7 +473,7 @@ body {
   display: inline-flex;
   align-items: center;
   border: 1px solid var(--rule-strong);
-  border-radius: 7px;
+  border-radius: 0;
   background: var(--surface);
 }
 
@@ -461,7 +481,7 @@ body {
   width: 36px;
   height: 36px;
   border: 0;
-  border-radius: 6px;
+  border-radius: 0;
   background: transparent;
   color: var(--ink);
   font: 400 18px/1 var(--sans);
@@ -497,7 +517,7 @@ body {
   align-content: start;
   padding: 7px 7px 9px;
   border: 1px solid transparent;
-  border-radius: 7px;
+  border-radius: 0;
   background: transparent;
   color: var(--muted);
   font: inherit;
@@ -524,7 +544,7 @@ body {
   display: block;
   width: 100%;
   height: auto;
-  border-radius: 2px;
+  border-radius: 0;
 }
 
 .thumb-paper {
@@ -548,7 +568,7 @@ body {
   display: block;
   aspect-ratio: 4 / 5;
   overflow: hidden;
-  border-radius: 2px;
+  border-radius: 0;
   background: var(--thumb-paper);
 }
 
@@ -571,7 +591,7 @@ body {
   gap: 3px;
   padding: 3px;
   border: 1px solid var(--rule-strong);
-  border-radius: 7px;
+  border-radius: 0;
   background: var(--surface);
 }
 
@@ -583,7 +603,7 @@ body {
   gap: 8px;
   padding: 9px 14px;
   border: 0;
-  border-radius: 5px;
+  border-radius: 0;
   background: transparent;
   color: var(--muted);
   font: 500 14px/1 var(--sans);
@@ -633,7 +653,7 @@ body {
   font: 400 16px/1.2 var(--sans);
   padding: 9px 10px;
   border: 1px solid var(--rule-strong);
-  border-radius: 6px;
+  border-radius: 0;
   background: var(--surface);
   color: var(--ink);
 }
@@ -652,7 +672,7 @@ body {
   justify-content: center;
   align-items: center;
   padding: 12px;
-  border-radius: 8px;
+  border-radius: 0;
   background: var(--film);
   user-select: none;
   -webkit-user-select: none;
@@ -675,9 +695,9 @@ body {
   top: 20px;
   left: 20px;
   padding: 6px 9px;
-  border-radius: 4px;
-  background: rgba(26, 21, 18, 0.78);
-  color: #fbfcfb;
+  border-radius: 0;
+  background: rgba(0, 0, 0, 0.78);
+  color: #ffffff;
   font: 500 11px/1 var(--mono);
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -698,7 +718,7 @@ body {
   padding: 0;
   overflow: hidden;
   border: 2px solid transparent;
-  border-radius: 6px;
+  border-radius: 0;
   background: var(--thumb-paper);
   cursor: pointer;
 }
@@ -726,13 +746,12 @@ body {
   gap: 10px;
   padding: 48px 28px;
   border: 1px dashed var(--rule-strong);
-  border-radius: 8px;
+  border-radius: 0;
 }
 
 .color-empty-title {
   margin: 0;
   font-family: var(--display);
-  font-stretch: 120%;
   font-weight: 700;
   font-size: 22px;
 }
@@ -756,7 +775,6 @@ body {
 .slider-value {
   text-align: right;
   font-family: var(--mono);
-  font-stretch: 85%;
   font-size: 12px;
   font-variant-numeric: tabular-nums;
   color: var(--muted);
@@ -785,7 +803,7 @@ input[type="range"] {
 input[type="range"]::-webkit-slider-runnable-track {
   height: 2px;
   background: var(--rule-strong);
-  border-radius: 1px;
+  border-radius: 0;
 }
 
 input[type="range"]::-webkit-slider-thumb {
@@ -1040,13 +1058,13 @@ input[type="range"]:focus-visible {
    y la acción principal arriba a la derecha. La activa `useIsPhone()` (ui.tsx). */
 
 .phone {
-  --ph-bg: #0d0b0a;
-  --ph-raise: #1c1917;
-  --ph-raise-2: #2a2522;
-  --ph-ink: #f3eee9;
-  --ph-muted: #9c948d;
-  --ph-amber: #f2a93b;
-  --ph-amber-ink: #1a1512;
+  --ph-bg: #000000;
+  --ph-raise: #141414;
+  --ph-raise-2: #262626;
+  --ph-ink: #f0f0f0;
+  --ph-muted: #9a9a9a;
+  --ph-amber: #f7a810;
+  --ph-amber-ink: #000000;
   --ph-danger: #ff6b5b;
   position: fixed;
   inset: 0;
@@ -1107,7 +1125,7 @@ input[type="range"]:focus-visible {
 .ph-ghost {
   min-height: 44px;
   padding: 0 18px;
-  border-radius: 999px;
+  border-radius: 0;
   font-weight: 600;
   font-size: 15px;
   cursor: pointer;
@@ -1202,8 +1220,8 @@ input[type="range"]:focus-visible {
 .ph-hint {
   position: absolute;
   padding: 6px 12px;
-  border-radius: 999px;
-  background: rgba(13, 11, 10, 0.72);
+  border-radius: 0;
+  background: rgba(0, 0, 0, 0.72);
   font-size: 12px;
   pointer-events: none;
 }
@@ -1330,7 +1348,7 @@ input[type="range"]:focus-visible {
   display: block;
   aspect-ratio: 4 / 5;
   overflow: hidden;
-  border-radius: 8px;
+  border-radius: 0;
   background: var(--ph-raise);
   outline: 2px solid transparent;
   outline-offset: -2px;
@@ -1365,7 +1383,7 @@ input[type="range"]:focus-visible {
   height: 80px;
   padding: 0;
   border: 2px solid transparent;
-  border-radius: 8px;
+  border-radius: 0;
   overflow: hidden;
   background: var(--ph-raise);
   cursor: pointer;
@@ -1408,7 +1426,7 @@ input[type="range"]:focus-visible {
   min-height: 40px;
   padding: 0 16px;
   border: 0;
-  border-radius: 999px;
+  border-radius: 0;
   background: var(--ph-raise);
   font-size: 14px;
   font-weight: 500;
@@ -1579,7 +1597,7 @@ input[type="range"]:focus-visible {
 }
 
 .ph-templates .thumb-svg {
-  border-radius: 6px;
+  border-radius: 0;
   outline: 2px solid transparent;
   outline-offset: 1px;
 }
@@ -1599,15 +1617,15 @@ input[type="range"]:focus-visible {
 }
 
 .phone .thumb-paper {
-  fill: #3a3431;
+  fill: #333333;
 }
 
 .phone .thumb-cell {
-  fill: #5d5550;
+  fill: #555555;
 }
 
 .phone .template[aria-pressed="true"] .thumb-cell {
-  fill: #a39890;
+  fill: #a6a6a6;
 }
 
 /* Edición de una foto */
@@ -1621,7 +1639,7 @@ input[type="range"]:focus-visible {
 
 .ph-tag {
   padding: 6px 10px;
-  border-radius: 4px;
+  border-radius: 0;
   background: var(--ph-raise);
   font-family: var(--mono);
   font-size: 11px;
@@ -1733,7 +1751,7 @@ input[type="range"]:focus-visible {
   align-self: center;
   width: 36px;
   height: 4px;
-  border-radius: 2px;
+  border-radius: 0;
   background: var(--ph-raise-2);
   margin-bottom: 10px;
 }
@@ -1767,7 +1785,7 @@ input[type="range"]:focus-visible {
   margin-bottom: 8px;
   padding: 8px 12px;
   border: 1.5px solid transparent;
-  border-radius: 10px;
+  border-radius: 0;
   background: var(--ph-bg);
 }
 
@@ -1812,7 +1830,7 @@ input[type="range"]:focus-visible {
 .ph-export-item img {
   display: block;
   width: 100%;
-  border-radius: 6px;
+  border-radius: 0;
 }
 
 .ph-export-item figcaption {
@@ -1858,7 +1876,6 @@ input[type="range"]:focus-visible {
 
 .fold-title {
   font-family: var(--mono);
-  font-stretch: 85%;
   font-size: 11px;
   font-weight: 500;
   letter-spacing: 0.14em;
@@ -1923,4 +1940,22 @@ input[type="range"]:focus-visible {
 
 .fold-warn {
   color: var(--status);
+}
+
+/* Marca en la pantalla inicial del teléfono */
+.ph-brand {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-bottom: 40px;
+  --muted: var(--ph-muted);
+}
+
+.ph-brand .mark {
+  font-size: 40px;
+}
+
+.ph-brand .tagline {
+  display: block;
+  margin-top: 10px;
 }

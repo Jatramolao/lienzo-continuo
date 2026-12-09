@@ -1,4 +1,6 @@
-# Lienzo continuo
+# Gafu
+
+*Carruseles que continúan.* Gafu (画布) significa "lienzo". Publicada en [gafu.libraphotos.com](https://gafu.libraphotos.com).
 
 Editor web gratuito para crear carruseles de Instagram con **continuidad entre diapositivas**: un único lienzo ancho que se corta en N imágenes de 1080 px, con plantillas de celdas que pueden cruzar los cortes.
 
@@ -9,7 +11,7 @@ Editor web gratuito para crear carruseles de Instagram con **continuidad entre d
 - Plantillas de moda (Portada + detalles, Look + 2 detalles, Pasarela, Backstage → pasarela) y créditos (modelo, foto, diseño, evento) en la última diapositiva.
 - Exporta una imagen JPG por diapositiva, o abre la hoja de compartir del móvil.
 
-> "Lienzo continuo" es un nombre provisional.
+> Identidad visual: la de LIBRAPHOTOS (negro y blanco, ámbar `#F7A810`, violeta `#4B0082`; Syne, IBM Plex Mono y Lora; esquinas rectas). Los tokens están al inicio de `src/styles.css`.
 
 ## Desarrollo
 
