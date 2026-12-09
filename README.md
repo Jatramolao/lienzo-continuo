@@ -1,6 +1,6 @@
 # Gafu
 
-*Carruseles que continúan.* Gafu (画布) significa "lienzo". Publicada en [gafu.libraphotos.com](https://gafu.libraphotos.com).
+Gafu (画布) significa "lienzo". Publicada en [gafu.libraphotos.com](https://gafu.libraphotos.com).
 
 Editor web gratuito para crear carruseles de Instagram con **continuidad entre diapositivas**: un único lienzo ancho que se corta en N imágenes de 1080 px, con plantillas de celdas que pueden cruzar los cortes.
 
@@ -36,22 +36,19 @@ npm run build    # comprueba tipos y genera dist/
 | `src/credits.ts` | Créditos: posición, tamaño y dibujo, compartidos por la vista previa y la exportación. |
 | `src/App.tsx` | Estado, pasos y editor del carrusel (React + Konva). |
 | `src/ui.tsx` | Piezas de interfaz: marca, borde de película, selector de formato y de plantillas. |
+| `src/phone/` | Interfaz de teléfono (V2): Color, Carrusel, íconos y animaciones. |
 | `src/styles.css` | Estilo "mesa de luz": tokens de color claro/oscuro, tira de película y diseño adaptable. |
 
 Para añadir una plantilla, agrega un objeto a `TEMPLATES` en `src/templates.ts`. Las pruebas comprueban automáticamente que cubra el lienzo sin huecos ni solapes.
 
-## Publicar en Cloudflare Pages
+## Publicar
 
-El resultado es un sitio estático (`dist/`), sin funciones de servidor.
+Publicada en Vercel (proyecto "gafu"): cada unión a `main` se publica en gafu.libraphotos.com y cada PR genera una vista previa. Es un sitio estático (`dist/`), sin funciones de servidor. Comando de build: `npm run build`; directorio de salida: `dist`.
 
-1. Sube el repositorio a GitHub.
-2. En Cloudflare, crea un proyecto de **Pages** conectado al repositorio.
-3. Comando de build: `npm run build`. Directorio de salida: `dist`.
-
-`public/_headers` define la caché de larga duración para `/assets/*` y cabeceras de seguridad básicas. Revisa los límites y términos vigentes de Cloudflare antes de publicar.
+`vercel.json` define la caché de larga duración para `/assets/*` y cabeceras de seguridad básicas.
 
 ## Licencia
 
 MIT, ver [LICENSE](LICENSE). Dependencias principales: React, Konva y react-konva (todas MIT).
 
-Fuentes, empaquetadas con la app mediante Fontsource para no depender de servidores externos: Anybody, Familjen Grotesk y Martian Mono (todas SIL Open Font License 1.1).
+Fuentes, empaquetadas con la app mediante Fontsource para no depender de servidores externos: Syne, IBM Plex Mono y Lora (todas SIL Open Font License 1.1).

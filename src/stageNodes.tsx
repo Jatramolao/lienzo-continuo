@@ -23,7 +23,7 @@ export const CANVAS = {
  * Copia reducida de la foto para dibujarla en el editor; null si ya no está en el registro.
  * Con un Look elegido devuelve la copia con color (la última lista, aunque se esté recalculando), y si no hay, la original.
  */
-export function previewOf(imageId: string | undefined, colorKey: string | null): ImageBitmap | null {
+function previewOf(imageId: string | undefined, colorKey: string | null): ImageBitmap | null {
   const e = imageId ? getImage(imageId) : undefined;
   if (!e) return null;
   if (colorKey && e.graded) return e.graded.bitmap;

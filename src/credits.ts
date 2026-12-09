@@ -54,7 +54,7 @@ export function creditLayout(lines: number, slideWidth: number, slideHeight: num
 export const CREDIT_FONT_LABEL = '"IBM Plex Mono", ui-monospace, monospace';
 export const CREDIT_FONT_VALUE = '"Syne Variable", system-ui, sans-serif';
 
-export function creditColors(tone: Credits["tone"]): { fill: string; shadow: string | null } {
+function creditColors(tone: Credits["tone"]): { fill: string; shadow: string | null } {
   return tone === "light" ? { fill: "#ffffff", shadow: "rgba(0, 0, 0, 0.55)" } : { fill: "#141414", shadow: null };
 }
 
