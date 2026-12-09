@@ -1850,13 +1850,102 @@ input[type="range"]:focus-visible {
   border-radius: 20px 20px 0 0;
   background: var(--ph-raise);
   padding: 8px 16px calc(env(safe-area-inset-bottom) + 16px);
-  animation: ph-sheet-in 220ms ease-out;
+  animation: ph-sheet-in 380ms cubic-bezier(0.2, 0.9, 0.25, 1);
 }
 
 @keyframes ph-sheet-in {
   from {
-    transform: translateY(40px);
+    transform: translateY(100%);
+  }
+}
+
+/* Botones de Exportar: barra de carga mientras se preparan y check al terminar */
+.ph-progress {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.ph-progress-bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 4px;
+  background: var(--ph-amber);
+  transform-origin: left;
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+
+.phone .ph-progress[data-state="loading"] {
+  background: var(--ph-raise-2);
+  color: var(--ph-ink);
+}
+
+.ph-progress[data-state="loading"] .ph-progress-bar {
+  opacity: 1;
+}
+
+.ph-progress[data-state="loading"]:disabled {
+  opacity: 1;
+}
+
+.ph-progress[data-state="loading"] .ph-progress-bar {
+  animation: ph-fill 2.4s cubic-bezier(0.2, 0.7, 0.3, 1) forwards;
+}
+
+.ph-progress-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  animation: ph-pop 320ms ease-out;
+}
+
+.ph-progress[data-state="done-outline"] {
+  border-color: var(--ph-amber);
+  color: var(--ph-amber);
+}
+
+.ph-check path {
+  stroke-dasharray: 24;
+  animation: ph-draw 380ms 120ms ease-out both;
+}
+
+@keyframes ph-fill {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(0.9);
+  }
+}
+
+@keyframes ph-pop {
+  from {
+    transform: scale(0.85);
     opacity: 0;
+  }
+}
+
+@keyframes ph-draw {
+  from {
+    stroke-dashoffset: 24;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ph-sheet,
+  .ph-progress-label,
+  .ph-check path {
+    animation: none;
+  }
+  .ph-progress[data-state="loading"] .ph-progress-bar {
+    animation: none;
+    transform: scaleX(0.6);
   }
 }
 
