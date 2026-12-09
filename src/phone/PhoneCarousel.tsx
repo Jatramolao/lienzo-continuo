@@ -5,7 +5,7 @@ import { Group, Layer as KLayer, Line, Rect as KRect, Shape, Stage } from "react
 import type Konva from "konva";
 import { MAX_CELL_ZOOM, PRESETS, canvasSize, pointInPolygon, sliceWindows, type Cell, type Layer, type Photo, type PresetId } from "../geometry.ts";
 import { CREDIT_FIELDS, drawCredits, hasCredits, type Credits } from "../credits.ts";
-import { downloadSlides, shareSlides, type ExportedSlide } from "../export.ts";
+import { downloadSlides, savesViaShare, shareSlides, type ExportedSlide } from "../export.ts";
 import { BACKGROUND, CANVAS, CellNode, LayerNode } from "../stageNodes.tsx";
 import { TemplatePicker } from "../ui.tsx";
 import { TabBar, TopBar } from "./PhoneColor.tsx";
@@ -66,6 +66,14 @@ function ExportSheet({
   const [urls, setUrls] = useState<string[]>([]);
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
+  const [done, setDone] = useState<"share" | "save" | null>(null);
+  const doneTimer = useRef(0);
+  const flash = (what: "share" | "save") => {
+    setDone(what);
+    clearTimeout(doneTimer.current);
+    doneTimer.current = window.setTimeout(() => setDone(null), 2200);
+  };
+  useEffect(() => () => clearTimeout(doneTimer.current), []);
 
   // Las diapositivas se preparan al abrir la hoja: así "Compartir" abre el menú en el mismo toque
   // (el navegador lo rechaza si pasa demasiado tiempo entre el toque y la llamada).
@@ -93,7 +101,8 @@ function ExportSheet({
     setBusy(true);
     setNote("");
     try {
-      if (!(await shareSlides(slides))) setNote("Este navegador no puede compartir archivos. Usa Guardar en el teléfono.");
+      if (await shareSlides(slides)) flash("share");
+      else setNote("Este navegador no puede compartir archivos. Usa Guardar en el teléfono.");
     } catch (err) {
       if (!(err instanceof DOMException && err.name === "AbortError")) setNote(err instanceof Error ? err.message : String(err));
     } finally {
@@ -103,9 +112,22 @@ function ExportSheet({
   const save = async () => {
     if (!slides) return;
     setBusy(true);
+    setNote("");
     try {
-      await downloadSlides(slides);
-      setNote(`${slides.length} ${slides.length === 1 ? "imagen guardada" : "imágenes guardadas"} en Descargas.`);
+      if (savesViaShare()) {
+        // En iPhone la única vía a Fotos es la hoja de compartir: "Guardar imágenes".
+        if (await shareSlides(slides)) flash("save");
+        else {
+          await downloadSlides(slides);
+          setNote("Se guardaron en Archivos › Descargas.");
+        }
+      } else {
+        await downloadSlides(slides);
+        flash("save");
+        setNote(`${slides.length} ${slides.length === 1 ? "imagen guardada" : "imágenes guardadas"} en Descargas.`);
+      }
+    } catch (err) {
+      if (!(err instanceof DOMException && err.name === "AbortError")) setNote(err instanceof Error ? err.message : String(err));
     } finally {
       setBusy(false);
     }
@@ -124,12 +146,38 @@ function ExportSheet({
           : !note && <p className="ph-note ph-note-pad">Preparando las diapositivas…</p>}
       </div>
       {warning && <p className="ph-status">{warning}</p>}
-      <button type="button" className="ph-cta ph-cta-block" disabled={!slides || busy} onClick={share}>
-        Compartir en Instagram
+      <button
+        type="button"
+        className="ph-cta ph-cta-block ph-progress"
+        data-state={!slides && !note ? "loading" : done === "share" ? "done" : undefined}
+        disabled={!slides || busy}
+        onClick={share}
+      >
+        <span className="ph-progress-bar" aria-hidden="true" />
+        <span className="ph-progress-label" key={!slides ? "loading" : done === "share" ? "done" : "ready"}>
+          {!slides && !note ? (
+            "Preparando diapositivas…"
+          ) : done === "share" ? (
+            <>
+              <IconCheckDraw /> Compartido
+            </>
+          ) : (
+            "Compartir en Instagram"
+          )}
+        </span>
       </button>
-      <button type="button" className="ph-outline ph-cta-block" disabled={!slides || busy} onClick={save}>
-        Guardar en el teléfono
+      <button type="button" className="ph-outline ph-cta-block ph-progress" data-state={done === "save" ? "done-outline" : undefined} disabled={!slides || busy} onClick={save}>
+        <span className="ph-progress-label" key={done === "save" ? "done" : "ready"}>
+          {done === "save" ? (
+            <>
+              <IconCheckDraw /> Guardado
+            </>
+          ) : (
+            "Guardar en el teléfono"
+          )}
+        </span>
       </button>
+      {savesViaShare() && !note && <p className="ph-note ph-center">Para guardar en Fotos, elige «Guardar imágenes» en el menú.</p>}
       {note && (
         <p className="ph-status" role="status">
           {note}
@@ -137,6 +185,15 @@ function ExportSheet({
       )}
       <p className="ph-note ph-center">Las fotos no salen de este teléfono: todo se procesa en tu navegador.</p>
     </Sheet>
+  );
+}
+
+/** Check que se dibuja al aparecer (confirmación de Compartir / Guardar). */
+function IconCheckDraw() {
+  return (
+    <svg className="ph-check" width="18" height="18" viewBox="0 0 20 20" aria-hidden="true">
+      <path d="M4 10.5 L8.5 15 L16 6" fill="none" stroke="currentColor" strokeWidth="2.5" />
+    </svg>
   );
 }
 
