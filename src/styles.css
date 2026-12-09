@@ -1822,3 +1822,7 @@ input[type="range"]:focus-visible {
   color: var(--ph-muted);
 }
 
+
+.ph-note-warn {
+  color: var(--ph-amber);
+}

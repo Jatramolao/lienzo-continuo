@@ -14,8 +14,6 @@ import {
   IconBackward,
   IconFormat,
   IconForward,
-  IconLooks,
-  IconPhotos,
   IconReplace,
   IconTemplate,
   IconText,
@@ -23,8 +21,8 @@ import {
 } from "./icons.tsx";
 
 type Selection = { kind: "layer"; id: string } | { kind: "cell"; index: number } | null;
-type Tab = "template" | "format" | "credits" | "photos";
-type EditAction = "replace" | "color" | "forward" | "backward" | "remove";
+type Tab = "design" | "adjust" | "text";
+type EditAction = "replace" | "forward" | "backward" | "remove";
 
 /** Margen a la izquierda de la diapositiva visible. */
 const EDGE = 16;
@@ -56,10 +54,12 @@ function Sheet({ title, sub, onClose, action, children }: { title: string; sub?:
 function ExportSheet({
   makeSlides,
   info,
+  warning,
   onClose,
 }: {
   makeSlides: () => Promise<ExportedSlide[]>;
   info: string;
+  warning: string;
   onClose: () => void;
 }) {
   const [slides, setSlides] = useState<ExportedSlide[] | null>(null);
@@ -123,6 +123,7 @@ function ExportSheet({
             ))
           : !note && <p className="ph-note ph-note-pad">Preparando las diapositivas…</p>}
       </div>
+      {warning && <p className="ph-status">{warning}</p>}
       <button type="button" className="ph-cta ph-cta-block" disabled={!slides || busy} onClick={share}>
         Compartir en Instagram
       </button>
@@ -181,13 +182,12 @@ export function PhoneCarousel(props: {
   /** Abre el selector de archivos; con una celda elegida, la primera foto va ahí. */
   onPickFiles: () => void;
   onBack: () => void;
-  onEditColor: (imageId: string) => void;
   makeSlides: () => Promise<ExportedSlide[]>;
   canExport: boolean;
   message: string;
 }) {
   const { preset, slideCount, cells, photos, layers, selection, colorKey, credits } = props;
-  const [tab, setTab] = useState<Tab>("template");
+  const [tab, setTab] = useState<Tab>("design");
   const [exporting, setExporting] = useState(false);
   const [box, setBox] = useState({ w: 390, h: 420 });
   const [current, setCurrent] = useState(0);
@@ -240,6 +240,7 @@ export function PhoneCarousel(props: {
   const selPhoto = selection?.kind === "cell" ? photos[selection.index] : undefined;
   const selLayer = selection?.kind === "layer" ? layers.find((l) => l.id === selection.id) : undefined;
   const selImageId = selPhoto?.imageId ?? selLayer?.imageId;
+  const emptyCells = cells.filter((_, i) => !photos[i]).length;
   const filledOrder = Object.keys(photos)
     .map(Number)
     .sort((a, b) => a - b);
@@ -254,7 +255,6 @@ export function PhoneCarousel(props: {
 
   const doAction = (a: EditAction) => {
     if (a === "replace") props.onPickFiles();
-    else if (a === "color" && selImageId) props.onEditColor(selImageId);
     else if (a === "forward") props.onMove(1);
     else if (a === "backward") props.onMove(-1);
     else if (a === "remove") {
@@ -392,26 +392,11 @@ export function PhoneCarousel(props: {
           </>
         ) : (
           <>
-            {(tab === "template" || tab === "credits") && (
+            {(tab === "design" || tab === "text") && (
               <>
                 <h2 className="ph-eyebrow">Plantilla</h2>
                 <div className="ph-templates">
                   <TemplatePicker value={props.templateId} preset={preset} slideCount={slideCount} onChange={props.onTemplate} />
-                </div>
-                <p className="ph-note">{props.grading ? "Aplicando color…" : "Toca una foto para editarla"}</p>
-              </>
-            )}
-            {tab === "format" && (
-              <div className="ph-form">
-                <div className="ph-row">
-                  <span className="ph-row-label">Proporción</span>
-                  <div className="ph-chips" role="group" aria-label="Proporción">
-                    {(Object.entries(PRESETS) as [PresetId, (typeof PRESETS)[PresetId]][]).map(([id, q]) => (
-                      <button key={id} type="button" className="ph-chip ph-chip-mono" aria-pressed={preset === id} onClick={() => props.onPreset(id)}>
-                        {q.ratio}
-                      </button>
-                    ))}
-                  </div>
                 </div>
                 <div className="ph-row">
                   <span className="ph-row-label">Diapositivas</span>
@@ -427,7 +412,28 @@ export function PhoneCarousel(props: {
                     </button>
                   </div>
                 </div>
-                {props.templateId && (
+                <p className={`ph-note${emptyCells ? " ph-note-warn" : ""}`}>
+                  {props.grading
+                    ? "Aplicando color…"
+                    : emptyCells
+                      ? `${cells.length - emptyCells} de ${cells.length} celdas con foto · toca una vacía para añadir`
+                      : "Toca una foto para editarla"}
+                </p>
+              </>
+            )}
+            {tab === "adjust" && (
+              <div className="ph-form">
+                <div className="ph-row">
+                  <span className="ph-row-label">Proporción</span>
+                  <div className="ph-chips" role="group" aria-label="Proporción">
+                    {(Object.entries(PRESETS) as [PresetId, (typeof PRESETS)[PresetId]][]).map(([id, q]) => (
+                      <button key={id} type="button" className="ph-chip ph-chip-mono" aria-pressed={preset === id} onClick={() => props.onPreset(id)}>
+                        {q.ratio}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                {props.templateId ? (
                   <>
                     <label className="ph-row-slider ph-row-inline">
                       <span className="ph-row-label">Espacio</span>
@@ -440,15 +446,9 @@ export function PhoneCarousel(props: {
                       <span className="ph-row-value">{props.radius} px</span>
                     </label>
                   </>
+                ) : (
+                  <p className="ph-note">Espacio y esquinas se ajustan en las plantillas con celdas.</p>
                 )}
-              </div>
-            )}
-            {tab === "photos" && (
-              <div className="ph-form">
-                <button type="button" className="ph-outline ph-cta-block" onClick={() => props.onPickFiles()}>
-                  Añadir fotos
-                </button>
-                <p className="ph-note">Se colocan en orden en las celdas vacías. Para cambiar una, tócala en el lienzo.</p>
               </div>
             )}
           </>
@@ -462,36 +462,40 @@ export function PhoneCarousel(props: {
 
       {editing ? (
         <TabBar<EditAction>
-          tabs={[
-            { id: "replace", name: selPhoto ? "Cambiar" : "Añadir", icon: <IconReplace />, disabled: !!selLayer },
-            { id: "color", name: "Color", icon: <IconLooks />, disabled: !selImageId },
-            { id: "forward", name: "Adelante", icon: <IconForward />, disabled: !selLayer },
-            { id: "backward", name: "Atrás", icon: <IconBackward />, disabled: !selLayer },
-            { id: "remove", name: "Quitar", icon: <IconTrash />, danger: true, disabled: !selImageId },
-          ]}
+          tabs={
+            selLayer
+              ? [
+                  { id: "forward", name: "Adelante", icon: <IconForward /> },
+                  { id: "backward", name: "Atrás", icon: <IconBackward /> },
+                  { id: "remove", name: "Quitar", icon: <IconTrash />, danger: true },
+                ]
+              : [
+                  { id: "replace", name: selPhoto ? "Cambiar foto" : "Añadir foto", icon: <IconReplace /> },
+                  ...(selPhoto ? [{ id: "remove" as const, name: "Quitar", icon: <IconTrash />, danger: true }] : []),
+                ]
+          }
           value={null}
           onChange={doAction}
         />
       ) : (
         <TabBar<Tab>
           tabs={[
-            { id: "template", name: "Plantilla", icon: <IconTemplate /> },
-            { id: "format", name: "Formato", icon: <IconFormat /> },
-            { id: "credits", name: "Créditos", icon: <IconText /> },
-            { id: "photos", name: "Fotos", icon: <IconPhotos /> },
+            { id: "design", name: "Diseño", icon: <IconTemplate /> },
+            { id: "adjust", name: "Ajustes", icon: <IconFormat /> },
+            { id: "text", name: "Texto", icon: <IconText /> },
           ]}
           value={tab}
           onChange={setTab}
         />
       )}
 
-      {tab === "credits" && !editing && (
+      {tab === "text" && !editing && (
         <Sheet
           title="Créditos"
           sub="Salen en la última diapositiva"
-          onClose={() => setTab("template")}
+          onClose={() => setTab("design")}
           action={
-            <button type="button" className="ph-cta" onClick={() => setTab("template")}>
+            <button type="button" className="ph-cta" onClick={() => setTab("design")}>
               Listo
             </button>
           }
@@ -527,6 +531,7 @@ export function PhoneCarousel(props: {
         <ExportSheet
           makeSlides={props.makeSlides}
           info={`${slideCount} ${slideCount === 1 ? "diapositiva" : "diapositivas"} · JPG ${p.width}×${p.height} · en orden`}
+          warning={emptyCells ? `${emptyCells} ${emptyCells === 1 ? "celda vacía saldrá" : "celdas vacías saldrán"} en blanco.` : ""}
           onClose={() => setExporting(false)}
         />
       )}

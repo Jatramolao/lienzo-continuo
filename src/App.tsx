@@ -521,11 +521,6 @@ export function App() {
               setSelection(null);
               setStep("color");
             }}
-            onEditColor={(id) => {
-              setActiveId(id);
-              setSelection(null);
-              setStep("color");
-            }}
             makeSlides={makeSlides}
             canExport={hasContent}
             message={message}
