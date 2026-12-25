@@ -7,6 +7,8 @@ test("ctx.filter: detecta asignaciones y deja pasar lo que sí funciona", () => 
   for (const bad of ["ctx.filter = 'blur(4px)';", "g.filter='none'", 'ctx["filter"] = x;']) {
     assert.equal(findCtxFilter(bad).length, 1, bad);
   }
+  const afterGlob = 'accept="image/*"\nctx.filter = "none";\n{/* nota */}';
+  assert.deepEqual(findCtxFilter(afterGlob), ['ctx.filter = "none";']);
   for (const ok of [
     "// no usar ctx.filter = 'blur(4px)'",
     "/*\n ctx.filter = 'none'\n*/",

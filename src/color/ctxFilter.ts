@@ -4,11 +4,14 @@
 
 const ASSIGNS_FILTER = /(?<!\bstyle)(?:\.filter|\[\s*["'`]filter["'`]\s*\])\s*=(?![=>])/;
 
+// Primero las cadenas, para que un "image/*" no se tome por inicio de comentario.
+const STRING_OR_COMMENT = /"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|`(?:\\.|[^`\\])*`|\/\*[\s\S]*?\*\/|\/\/.*/g;
+
 /** Devuelve las líneas de código (sin comentarios) que asignan `filter` a un canvas. */
 export function findCtxFilter(code: string): string[] {
   return code
-    .replace(/\/\*[\s\S]*?\*\//g, (c) => c.replace(/[^\n]/g, " "))
+    .replace(STRING_OR_COMMENT, (m) => (/^\/[/*]/.test(m) ? m.replace(/[^\n]/g, " ") : m))
     .split("\n")
-    .map((line) => line.replace(/(^|\s)\/\/.*$/, "").trim())
+    .map((line) => line.trim())
     .filter((line) => !line.startsWith("*") && ASSIGNS_FILTER.test(line));
 }
