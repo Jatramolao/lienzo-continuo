@@ -124,7 +124,7 @@ Objetivo: entender cómo se resuelven estas funciones, no replicarlas.
 **Etapa A. Cimientos (antes de publicar)**: en gran parte hecha.
 1. ~~Copia reducida para editar y originales solo al exportar; liberar memoria.~~ Hecho (sección 3). *Falta la salida:* comprobar que 12 fotos de 12 Mpx van fluidas en un móvil de gama media.
 2. ~~Revisión responsiva~~ Hecho con emulación (sección 5). *Falta:* aspecto visual del móvil horizontal, el teléfono de 320 px y el táctil real.
-3. **Pendiente:** medir en producción y en un teléfono real; registrar las cifras aquí.
+3. Juan probó la app publicada en su teléfono y por ahora está bien (31 dic 2026). **Pendiente:** probar en Android y medir memoria y tiempo de exportación con 12 fotos de 12 Mpx; registrar las cifras aquí.
 
 **Etapa B. Publicar**
 4. Decidir titular, nombre y visibilidad; limpiar el historial si hace falta.

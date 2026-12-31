@@ -6,7 +6,9 @@ import { findCtxFilter } from "../../src/color/ctxFilter.ts";
 
 const repo = fileURLToPath(new URL("../../", import.meta.url));
 const { tool_input: input = {}, cwd = repo } = JSON.parse(readFileSync(0, "utf8"));
-const file = relative(repo, resolve(cwd, input.file_path ?? "")).replaceAll("\\", "/");
+const file = relative(repo, resolve(cwd, input.file_path ?? ""))
+  .replaceAll("\\", "/")
+  .replace(/^\.claude\/worktrees\/[^/]+\//, "");
 
 if (/^src\/.*\.tsx?$/.test(file) && !file.endsWith(".test.ts")) {
   const found = findCtxFilter(input.content ?? input.new_string ?? "");
