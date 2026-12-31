@@ -12,7 +12,7 @@ const git = (cwd) =>
   }).stdout?.split("\n") ?? [];
 const [common, root] = git(current ?? repo);
 // En un worktree de este repo se prueba esa copia; en cualquier otra carpeta, la principal.
-const cwd = common && common === git(repo)[0] ? root : repo;
+const cwd = root && common === git(repo)[0] ? root : repo;
 // El formato "spec" repite las fallas al final, que es la parte que se le muestra a Claude.
 const env = { ...process.env, NODE_OPTIONS: `${process.env.NODE_OPTIONS ?? ""} --test-reporter=spec`.trim() };
 const run = (cmd, args) => spawnSync(cmd, args, { cwd, env, encoding: "utf8", shell: process.platform === "win32" });
