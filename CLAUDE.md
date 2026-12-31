@@ -84,7 +84,7 @@ Gaussiano de 3 cajas en RGBA premultiplicado, con reducción según el radio (σ
 
 ## Pendiente
 
-- Probar en un iPhone y un Android reales: gestos, memoria con 12 fotos de 12 Mpx y tiempo de exportación.
+- Juan la probó en su teléfono y por ahora está bien (31 dic 2026). Falta probar en Android y medir el caso exigente: 12 fotos de 12 Mpx y tiempo de exportación.
 - Aprobar los 7 Looks.
 - Revisar el PR de la política de privacidad (`feat/privacidad`).
 - Después: guardar proyectos (IndexedDB), deshacer y texto.
