@@ -1,0 +1,84 @@
+/* Política de privacidad: página aparte y sin JavaScript. Usa los mismos colores y letras que styles.css. */
+@import "@fontsource-variable/syne";
+@import "@fontsource/ibm-plex-mono/latin-400.css";
+
+:root {
+  --table: #f0f0f0;
+  --surface: #ffffff;
+  --ink: #000000;
+  --muted: #666666;
+  --rule: #cccccc;
+  --focus: #4b0082;
+  color-scheme: light dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --table: #000000;
+    --surface: #111111;
+    --ink: #f0f0f0;
+    --muted: #9a9a9a;
+    --rule: #333333;
+    --focus: #f7a810;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: var(--table);
+  color: var(--ink);
+  font: 400 16px/1.6 "Syne Variable", "Avenir Next", system-ui, sans-serif;
+}
+main {
+  max-width: 680px;
+  margin: 0 auto;
+  padding: 12px 20px 64px;
+}
+h1 {
+  font-size: 30px;
+  font-weight: 800;
+  line-height: 1.15;
+  margin: 16px 0 8px;
+}
+h2 {
+  font-size: 18px;
+  font-weight: 700;
+  margin: 36px 0 8px;
+}
+p {
+  margin: 0;
+}
+ul {
+  margin: 0;
+  padding-left: 20px;
+}
+li + li {
+  margin-top: 10px;
+}
+a {
+  color: inherit;
+  text-underline-offset: 3px;
+}
+a:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+}
+.volver {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: 14px;
+}
+.fecha {
+  color: var(--muted);
+  font: 400 13px/1.5 "IBM Plex Mono", ui-monospace, monospace;
+}
+.clave {
+  margin-top: 24px;
+  padding: 16px;
+  background: var(--surface);
+  border-left: 3px solid #f7a810;
+  font-size: 17px;
+}

@@ -2358,8 +2358,10 @@ input[type="range"]:focus-visible {
 
 /* Enlace a la política de privacidad (pantalla vacía de Color) */
 .privacy-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
   color: inherit;
-  opacity: 0.75;
   text-decoration: underline;
   text-underline-offset: 3px;
 }

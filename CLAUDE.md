@@ -16,7 +16,7 @@ El repo es público: aquí no van datos de clientes, precios ni estrategia.
 - **No renombrar los `id` de los presets** (`gucci`, `vogue`…): `processor.ts` los usa como clave. Lo que ve el público es `name`, `ref` y `slug`.
 - **El público no ve nombres de personas, películas ni marcas ajenas.** `ref` describe el look: sombras, luces, piel, contraste.
 - **La vista previa y la exportación usan el mismo camino** (`pipeline.ts`). El grano es determinista, así que lo que se ve es lo que se exporta.
-- **Las fotos nunca salen del dispositivo.** Sin servidor ni cuentas.
+- **Las fotos nunca salen del dispositivo.** Sin servidor ni cuentas. Si cambia lo que se guarda o se envía, actualizar `privacidad.html` y su fecha en el mismo PR.
 - **Carga inicial bajo ~300 KB.** El motor de color se carga solo cuando hace falta.
 - `main` se publica solo en Vercel: cada cambio va en una rama con su PR.
 
@@ -47,7 +47,7 @@ Un Look es una receta que combina un preset con intensidad, grano y brillo. Camb
 | 6 | Sala Ámbar | `blade` (09) | 85 | fine | 0 | 25 | 0 |
 | 7 | Plata Cruda | `bleach` (07) | 85 | medium | 0 | 0 | 0 |
 
-Están publicados; falta la aprobación final de Juan sobre nombres y recetas. La persona puede ajustar intensidad, brillo (Orton), halación y grano.
+Aprobados por Juan, nombres y recetas (31 dic 2026). La persona puede ajustar intensidad, brillo (Orton), halación y grano.
 
 ### Presets: la base de los Looks (`src/color/presets.ts`)
 
@@ -79,14 +79,15 @@ Gaussiano de 3 cajas en RGBA premultiplicado, con reducción según el radio (σ
 
 ## Decisiones de Juan
 
+- Los 7 Looks quedan como están (31 dic 2026).
+- El correo de contacto de `privacidad.html` es el definido por ahora (31 dic 2026).
 - Gafu es un proyecto propio, con nombre y dominio definidos (8 dic 2026).
 - Sin firma Libra como preset, sin venta de presets ni packs `.cube`, y sin analítica (5 dic 2026).
 
 ## Pendiente
 
 - Juan la probó en su teléfono y por ahora está bien (31 dic 2026). Falta probar en Android y medir el caso exigente: 12 fotos de 12 Mpx y tiempo de exportación.
-- Aprobar los 7 Looks.
-- Revisar el PR de la política de privacidad (`feat/privacidad`).
+- Antes del 15 de octubre de 2027, cuando empieza a regir la Ley 21.719: revisar `privacidad.html`, que deberá nombrar al responsable y su representante.
 - Después: guardar proyectos (IndexedDB), deshacer y texto.
 
 ### Ideas traídas de presets-fotos (sin aprobar)

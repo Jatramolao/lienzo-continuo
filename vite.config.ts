@@ -7,6 +7,8 @@ export default defineConfig({
   plugins: [react()],
   build: {
     rolldownOptions: {
+      // La política de privacidad es una página aparte, sin JavaScript.
+      input: { app: "index.html", privacidad: "privacidad.html" },
       output: {
         codeSplitting: {
           groups: [
