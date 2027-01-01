@@ -10,6 +10,7 @@ Editor web gratuito para crear carruseles de Instagram con **continuidad entre d
 - Dos pasos: **1. Color** (foto en grande, 7 Looks de un toque, intensidad, brillo, halación y grano; mantener presionada la foto muestra el original) y **2. Carrusel** (el lienzo, con el color ya aplicado). El color se aplica también al exportar, sobre el original.
 - Plantillas de moda (Portada + detalles, Look + 2 detalles, Pasarela, Backstage → pasarela) y créditos (modelo, foto, diseño, evento) en la última diapositiva.
 - Exporta una imagen JPG por diapositiva, o abre la hoja de compartir del móvil.
+- Salida a 1080 px de ancho (Instagram) o, como opción, en alta resolución a 2160 px (portafolio, impresión o archivo).
 
 > Identidad visual: la de LIBRAPHOTOS (negro y blanco, ámbar `#F7A810`, violeta `#4B0082`; Syne, IBM Plex Mono y Lora; esquinas rectas). Los tokens están al inicio de `src/styles.css`.
 

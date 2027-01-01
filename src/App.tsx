@@ -18,7 +18,7 @@ import {
   type PresetId,
 } from "./geometry.ts";
 import { TEMPLATES, templateCells } from "./templates.ts";
-import { downloadSlides, exportSlides, shareSlides, type FilledCell } from "./export.ts";
+import { HI_RES_NOTE, downloadSlides, exportSize, exportSlides, shareSlides, type ExportFactor, type FilledCell } from "./export.ts";
 import { claimImages, discardImages, getImage, importImage, retainOnly, setGraded } from "./images.ts";
 import { LOOKS } from "./color/looks.ts";
 import { parseSettings, settingsFromLook, settingsKey, type ColorSettings } from "./color/settings.ts";
@@ -81,6 +81,7 @@ export function App() {
   const [layers, setLayers] = useState<Layer[]>([]);
   const [selection, setSelection] = useState<Selection>(null);
   const [busy, setBusy] = useState(false);
+  const [hiRes, setHiRes] = useState(false);
   const [message, setMessage] = useState("");
   const [dragging, setDragging] = useState(false);
   const [step, setStep] = useState<Step>("color");
@@ -414,7 +415,7 @@ export function App() {
   const filledCells: FilledCell[] = cells.flatMap((cell, i) => (photos[i] ? [{ cell, photo: photos[i]! }] : []));
   const hasContent = filledCells.length > 0 || layers.length > 0;
 
-  const makeSlides = () =>
+  const makeSlides = (factor: ExportFactor) =>
     exportSlides({
       layers,
       cells: filledCells,
@@ -424,13 +425,14 @@ export function App() {
       background: BACKGROUND,
       color,
       credits,
+      factor,
     });
 
   const run = async (mode: "download" | "share") => {
     setBusy(true);
     setMessage("");
     try {
-      const slides = await makeSlides();
+      const slides = await makeSlides(hiRes ? 2 : 1);
       if (mode === "share") {
         const shared = await shareSlides(slides);
         if (!shared) {
@@ -560,6 +562,18 @@ export function App() {
           </div>
         ) : (
         <div className="actions">
+          <label className="check" title={HI_RES_NOTE}>
+            <input
+              type="checkbox"
+              checked={hiRes}
+              disabled={busy}
+              onChange={(e) => {
+                setHiRes(e.target.checked);
+                setMessage(e.target.checked ? HI_RES_NOTE : "");
+              }}
+            />
+            Alta resolución ({exportSize(preset, 2).width} px)
+          </label>
           <button
             type="button"
             className="btn btn-primary"

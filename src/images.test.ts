@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { EDIT_MAX_SIDE, editSize } from "./images.ts";
+import { EDIT_MAX_SIDE, MAX_CANVAS_AREA, capArea, editSize } from "./images.ts";
 
 test("editSize reduce el lado mayor al máximo y conserva la proporción", () => {
   const s = editSize(4000, 3000);
@@ -27,4 +27,13 @@ test("la copia de edición ocupa mucho menos memoria que el original", () => {
   const s = editSize(4000, 3000);
   const preview = s.width * s.height * 4;
   assert.ok(preview < original * 0.25, `copia ${preview} vs original ${original}`);
+});
+
+test("capArea deja pasar lo que cabe y reduce lo demás sin deformar", () => {
+  const ok = { width: 4032, height: 3024 };
+  assert.equal(capArea(ok, MAX_CANVAS_AREA), ok);
+  const big = capArea({ width: 8064, height: 6048 }, MAX_CANVAS_AREA);
+  assert.ok(big.width * big.height <= MAX_CANVAS_AREA);
+  assert.ok(big.width * big.height > MAX_CANVAS_AREA * 0.99);
+  assert.ok(Math.abs(big.width / big.height - 4 / 3) < 0.002);
 });

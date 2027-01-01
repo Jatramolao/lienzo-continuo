@@ -36,6 +36,19 @@ function release(e: ImageEntry): void {
   entries.delete(e.id);
 }
 
+/**
+ * Área máxima, en px, de un lienzo en Safari de iPhone (4096×4096). Al pasar por el motor de color la
+ * foto se dibuja en un lienzo de su tamaño, así que en alta resolución no se decodifica por encima.
+ */
+export const MAX_CANVAS_AREA = 16_777_216;
+
+/** Reduce `size` hasta que quepa en `maxArea`, conservando la proporción; nunca amplía. */
+export function capArea(size: { width: number; height: number }, maxArea: number): { width: number; height: number } {
+  const scale = Math.min(1, Math.sqrt(maxArea / (size.width * size.height)));
+  if (scale === 1) return size;
+  return { width: Math.max(1, Math.floor(size.width * scale)), height: Math.max(1, Math.floor(size.height * scale)) };
+}
+
 /** Guarda la copia con color de una foto; reemplaza (y libera) la anterior. */
 export function setGraded(id: string, key: string, bitmap: ImageBitmap): void {
   const e = entries.get(id);
@@ -108,15 +121,19 @@ export function discardImages(ids: Iterable<string>): void {
  * (con remuestreo de calidad alta) a ese tamaño en px: la exportación pide exactamente lo que va a
  * dibujar, así no decodifica ni retiene píxeles que descartaría después. El tamaño se expresa con la
  * orientación EXIF ya aplicada y debe conservar la proporción del original.
+ * `maxArea` pone un techo a los píxeles decodificados, también cuando se usaría el original completo.
  * Quien lo llama debe cerrar el bitmap al terminar.
  */
-export async function decodeOriginal(id: string, size?: { width: number; height: number }): Promise<ImageBitmap> {
+export async function decodeOriginal(id: string, size?: { width: number; height: number }, maxArea = Infinity): Promise<ImageBitmap> {
   const e = entries.get(id);
   if (!e) throw new Error("La foto ya no está disponible");
   const options: ImageBitmapOptions = { imageOrientation: "from-image" };
-  if (size && size.width < e.naturalWidth && size.height < e.naturalHeight) {
-    options.resizeWidth = Math.max(1, Math.ceil(size.width));
-    options.resizeHeight = Math.max(1, Math.ceil(size.height));
+  const natural = { width: e.naturalWidth, height: e.naturalHeight };
+  const wanted = size && size.width < natural.width && size.height < natural.height ? size : natural;
+  const target = capArea(wanted, maxArea);
+  if (target !== natural) {
+    options.resizeWidth = Math.max(1, Math.ceil(target.width));
+    options.resizeHeight = Math.max(1, Math.ceil(target.height));
     options.resizeQuality = "high";
   }
   return createImageBitmap(e.file, options);
