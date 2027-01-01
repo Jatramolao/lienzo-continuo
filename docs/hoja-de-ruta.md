@@ -25,6 +25,7 @@ Convención: **medido** = comprobado con una prueba o medición en esta sesión;
 | Celdas con recorte: encuadre por arrastre, zoom (rueda y control), espacio y esquinas | Hecho |
 | 11 plantillas (9 con celdas que cruzan cortes, 2 con diagonales) | Hecho |
 | Exportación JPG por diapositiva y hoja de compartir del móvil | Hecho |
+| Alta resolución opcional (2160 px de ancho) | Hecho; falta medir memoria y tiempo en teléfonos reales |
 | Interfaz "mesa de luz": claro y oscuro, miniaturas, fuentes locales | Hecho |
 | Repositorio público en GitHub, licencia MIT, README | Hecho |
 | 19 pruebas automáticas (geometría y plantillas) | En verde |

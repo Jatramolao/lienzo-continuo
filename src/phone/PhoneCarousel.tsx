@@ -7,7 +7,7 @@ import { MAX_CELL_ZOOM, PRESETS, canvasSize, pointInPolygon, sliceWindows, type 
 import { CREDIT_FIELDS, drawCredits, hasCredits, type Credits } from "../credits.ts";
 import { placedIndexes, spareIndexes } from "../arrange.ts";
 import { PhotoBoard, type PhotoBoardProps } from "../PhotoBoard.tsx";
-import { downloadSlides, savesViaShare, shareSlides, type ExportedSlide } from "../export.ts";
+import { HI_RES_NOTE, downloadSlides, exportSize, savesViaShare, shareSlides, type ExportFactor, type ExportedSlide } from "../export.ts";
 import { BACKGROUND, CANVAS, CellNode, LayerNode } from "../stageNodes.tsx";
 import { TemplatePicker } from "../ui.tsx";
 import { TabBar, TopBar } from "./PhoneColor.tsx";
@@ -57,15 +57,19 @@ function Sheet({ title, sub, onClose, action, children }: { title: string; sub?:
 
 function ExportSheet({
   makeSlides,
-  info,
+  preset,
+  slideCount,
   warning,
   onClose,
 }: {
-  makeSlides: () => Promise<ExportedSlide[]>;
-  info: string;
+  makeSlides: (factor: ExportFactor, signal?: AbortSignal) => Promise<ExportedSlide[]>;
+  preset: PresetId;
+  slideCount: number;
   warning: string;
   onClose: () => void;
 }) {
+  const [factor, setFactor] = useState<ExportFactor>(1);
+  const size = exportSize(preset, factor);
   const [slides, setSlides] = useState<ExportedSlide[] | null>(null);
   const [urls, setUrls] = useState<string[]>([]);
   const [note, setNote] = useState("");
@@ -79,26 +83,35 @@ function ExportSheet({
   };
   useEffect(() => () => clearTimeout(doneTimer.current), []);
 
+  const queue = useRef<Promise<unknown>>(Promise.resolve());
   // Las diapositivas se preparan al abrir la hoja: así "Compartir" abre el menú en el mismo toque
   // (el navegador lo rechaza si pasa demasiado tiempo entre el toque y la llamada).
   useEffect(() => {
-    let cancelled = false;
+    const abort = new AbortController();
     let made: string[] = [];
-    makeSlides().then(
+    setSlides(null);
+    setUrls([]);
+    setNote("");
+    setDone(null);
+    // En fila: si se cambia el tamaño a mitad de camino, la nueva tanda espera a que termine la anterior
+    // para no tener las dos en memoria.
+    const job = queue.current.then(() => (abort.signal.aborted ? null : makeSlides(factor, abort.signal)));
+    queue.current = job.catch(() => null);
+    job.then(
       (s) => {
-        if (cancelled) return;
+        if (abort.signal.aborted || !s) return;
         made = s.map((x) => URL.createObjectURL(x.blob));
         setSlides(s);
         setUrls(made);
       },
-      (err) => !cancelled && setNote(err instanceof Error ? err.message : String(err)),
+      (err) => !abort.signal.aborted && setNote(err instanceof Error ? err.message : String(err)),
     );
     return () => {
-      cancelled = true;
+      abort.abort();
       made.forEach((u) => URL.revokeObjectURL(u));
     };
-    // Una sola vez por apertura de la hoja.
-  }, []);
+    // Una vez por apertura de la hoja y por cambio de tamaño.
+  }, [factor]);
 
   const share = async () => {
     if (!slides) return;
@@ -138,7 +151,7 @@ function ExportSheet({
   };
 
   return (
-    <Sheet title="Listo para publicar" sub={info} onClose={onClose} action={<button type="button" className="ph-ghost" onClick={onClose}>Cerrar</button>}>
+    <Sheet title="Listo para publicar" sub={`${slideCount} ${slideCount === 1 ? "diapositiva" : "diapositivas"} · JPG ${size.width}×${size.height} · en orden`} onClose={onClose} action={<button type="button" className="ph-ghost" onClick={onClose}>Cerrar</button>}>
       <div className="ph-export-strip">
         {slides
           ? urls.map((u, i) => (
@@ -150,6 +163,14 @@ function ExportSheet({
           : !note && <p className="ph-note ph-note-pad">Preparando las diapositivas…</p>}
       </div>
       {warning && <p className="ph-status">{warning}</p>}
+      <div className="ph-chips" role="group" aria-label="Resolución">
+        {([1, 2] as const).map((f) => (
+          <button key={f} type="button" className="ph-chip" aria-pressed={factor === f} disabled={busy} onClick={() => setFactor(f)}>
+            {f === 1 ? "Instagram" : "Alta resolución"} · {exportSize(preset, f).width} px
+          </button>
+        ))}
+      </div>
+      {factor === 2 && <p className="ph-note">{HI_RES_NOTE}</p>}
       <button
         type="button"
         className="ph-cta ph-cta-block ph-progress"
@@ -166,7 +187,7 @@ function ExportSheet({
               <IconCheckDraw /> Compartido
             </>
           ) : (
-            "Compartir en Instagram"
+            factor === 1 ? "Compartir en Instagram" : "Compartir"
           )}
         </span>
       </button>
@@ -245,7 +266,7 @@ export function PhoneCarousel(props: {
   /** Abre el selector de archivos; con una celda elegida, la primera foto va ahí. */
   onPickFiles: () => void;
   onBack: () => void;
-  makeSlides: () => Promise<ExportedSlide[]>;
+  makeSlides: (factor: ExportFactor, signal?: AbortSignal) => Promise<ExportedSlide[]>;
   canExport: boolean;
   message: string;
 }) {
@@ -624,7 +645,8 @@ export function PhoneCarousel(props: {
       {exporting && (
         <ExportSheet
           makeSlides={props.makeSlides}
-          info={`${slideCount} ${slideCount === 1 ? "diapositiva" : "diapositivas"} · JPG ${p.width}×${p.height} · en orden`}
+          preset={preset}
+          slideCount={slideCount}
           warning={[
             emptyCells ? `${emptyCells} ${emptyCells === 1 ? "celda vacía saldrá" : "celdas vacías saldrán"} en blanco.` : "",
             spareCount ? `${spareCount} ${spareCount === 1 ? "foto sin ubicar no saldrá" : "fotos sin ubicar no saldrán"}.` : "",

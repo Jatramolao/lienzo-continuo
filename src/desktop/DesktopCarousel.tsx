@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { PRESETS, layerBounds, sliceWindows, type Cell, type Layer, type Photo, type Rect } from "../geometry.ts";
 import { placedIndexes, spareIndexes, type Slot } from "../arrange.ts";
 import type { PhotoBoardProps } from "../PhotoBoard.tsx";
-import type { ExportedSlide } from "../export.ts";
+import type { ExportFactor, ExportedSlide } from "../export.ts";
 import { Stepper } from "../ui.tsx";
 import { Canvas, type CanvasHandle } from "./Canvas.tsx";
 import { ExportDialog } from "./ExportDialog.tsx";
@@ -37,7 +37,7 @@ export function DesktopCarousel(props: {
   onFiles: (files: FileList, cell?: number) => void;
   exporting: boolean;
   onExporting: (open: boolean) => void;
-  makeSlides: () => Promise<ExportedSlide[]>;
+  makeSlides: (factor: ExportFactor, signal?: AbortSignal) => Promise<ExportedSlide[]>;
 }) {
   const { settings, cells, photos, layers, selection, board } = props;
   const { preset, slideCount } = settings;

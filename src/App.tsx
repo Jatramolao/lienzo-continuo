@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { PRESETS, sliceWindows, type Layer, type Photo, type PresetId } from "./geometry.ts";
 import { TEMPLATES, templateCells } from "./templates.ts";
-import { exportSlides, type FilledCell } from "./export.ts";
+import { exportSlides, type ExportFactor, type FilledCell } from "./export.ts";
 import { claimImages, discardImages, getImage, importImage, retainOnly, setGraded } from "./images.ts";
 import { LOOKS } from "./color/looks.ts";
 import { parseSettings, settingsFromLook, settingsKey, type ColorSettings } from "./color/settings.ts";
@@ -328,7 +328,7 @@ export function App() {
   const filledCells: FilledCell[] = cells.flatMap((cell, i) => (photos[i] ? [{ cell, photo: photos[i]! }] : []));
   const hasContent = filledCells.length > 0 || layers.length > 0;
 
-  const makeSlides = () =>
+  const makeSlides = (factor: ExportFactor, signal?: AbortSignal) =>
     exportSlides({
       layers,
       cells: filledCells,
@@ -338,6 +338,8 @@ export function App() {
       background: BACKGROUND,
       color,
       credits,
+      factor,
+      signal,
     });
 
   const fileInput = (
