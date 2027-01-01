@@ -13,6 +13,7 @@ Editor web gratuito para crear carruseles de Instagram con **continuidad entre d
 - En escritorio ocupa toda la ventana: lienzo con zoom y desplazamiento, bandeja de fotos con arrastre y un panel que muestra solo lo que se puede hacer con lo elegido.
 - Exporta una imagen JPG por diapositiva, sueltas o en un .zip, o abre la hoja de compartir del móvil.
 - Salida a 1080 px de ancho (Instagram) o, como opción, en alta resolución a 2160 px (portafolio, impresión o archivo).
+- Cada JPG lleva la hora de exportación con un segundo de diferencia (`src/exif.ts`), para que la galería los ordene como el carrusel. No conserva otros datos de la foto original.
 
 > Identidad visual: la de LIBRAPHOTOS (negro y blanco, ámbar `#F7A810`; Syne, IBM Plex Mono y Lora; esquinas rectas), siempre en oscuro. Los tokens están al inicio de `src/styles.css`; los del escritorio, en `src/desktop/desktop.css`.
 

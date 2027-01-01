@@ -203,6 +203,9 @@ function ExportSheet({
         </span>
       </button>
       {savesViaShare() && !note && <p className="ph-note ph-center">Para guardar en Fotos, elige «Guardar imágenes» en el menú.</p>}
+      {slideCount > 1 && !note && (
+        <p className="ph-note ph-center">Instagram puede cambiar el orden al recibirlas. Si pasa, guárdalas y elígelas desde Instagram, de la primera a la última.</p>
+      )}
       {note && (
         <p className="ph-status" role="status">
           {note}

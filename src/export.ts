@@ -12,6 +12,7 @@ import {
   type Rect,
 } from "./geometry.ts";
 import { MAX_CANVAS_AREA, decodeOriginal } from "./images.ts";
+import { captureTimes, withCaptureTime } from "./exif.ts";
 import type { ColorSettings } from "./color/settings.ts";
 import { CREDIT_FONT_LABEL, CREDIT_FONT_VALUE, drawCredits, hasCredits, type Credits } from "./credits.ts";
 
@@ -20,10 +21,12 @@ export interface ExportedSlide {
   filename: string;
 }
 
-function canvasToBlob(canvas: HTMLCanvasElement, type: string, quality: number): Promise<Blob> {
-  return new Promise((resolve, reject) =>
-    canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("toBlob devolvió null"))), type, quality),
+async function canvasToJpg(canvas: HTMLCanvasElement, taken: Date): Promise<Blob> {
+  const blob = await new Promise<Blob>((resolve, reject) =>
+    canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("toBlob devolvió null"))), "image/jpeg", 0.95),
   );
+  const bytes = withCaptureTime(new Uint8Array(await blob.arrayBuffer()), taken);
+  return new Blob([bytes as Uint8Array<ArrayBuffer>], { type: blob.type });
 }
 
 export interface FilledCell {
@@ -68,9 +71,10 @@ const intersectsX = (a: Rect, window: Rect) => a.x < window.x + window.width && 
  */
 export async function exportSlides(input: ExportInput): Promise<ExportedSlide[]> {
   const windows = sliceWindows(input.preset, input.slideCount);
-  if (input.factor === 1) return exportWindows(input, windows, 0);
+  const times = captureTimes(windows.length);
+  if (input.factor === 1) return exportWindows(input, windows, 0, times);
   const out: ExportedSlide[] = [];
-  for (const [i, win] of windows.entries()) out.push(...(await exportWindows(input, [win], i)));
+  for (const [i, win] of windows.entries()) out.push(...(await exportWindows(input, [win], i, [times[i]!])));
   return out;
 }
 
@@ -80,7 +84,7 @@ export async function exportSlides(input: ExportInput): Promise<ExportedSlide[]>
  * las que toca y se libera: nunca hay dos originales decodificados a la vez, aunque una foto
  * panorámica cruce muchos cortes. `firstIndex` es la posición de la primera en el carrusel.
  */
-async function exportWindows(input: ExportInput, windows: Rect[], firstIndex: number): Promise<ExportedSlide[]> {
+async function exportWindows(input: ExportInput, windows: Rect[], firstIndex: number, times: Date[]): Promise<ExportedSlide[]> {
   const { layers, cells, cellRadius, preset, slideCount, background, color, credits, factor } = input;
   // El motor de color se carga solo si hay un Look elegido.
   const engine = color ? await import("./color/pipeline.ts") : null;
@@ -150,7 +154,7 @@ async function exportWindows(input: ExportInput, windows: Rect[], firstIndex: nu
     const out: ExportedSlide[] = [];
     for (const [i, { canvas }] of canvases.entries()) {
       out.push({
-        blob: await canvasToBlob(canvas, "image/jpeg", 0.95),
+        blob: await canvasToJpg(canvas, times[i]!),
         filename: `gafu_${String(firstIndex + i + 1).padStart(2, "0")}${factor === 1 ? "" : `_${canvas.width}`}.jpg`,
       });
       canvas.width = 0; // libera la memoria de la diapositiva ya codificada
