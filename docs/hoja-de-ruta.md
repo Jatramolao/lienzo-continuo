@@ -1,6 +1,6 @@
 # Antecedentes y hoja de ruta
 
-Documento vivo. Registra por qué la herramienta es como es, dónde estamos y qué conviene hacer después. Última revisión: 31-10-2026.
+Documento vivo. Registra por qué la herramienta es como es, dónde estamos y qué conviene hacer después. Última revisión: 1-1-2027.
 
 Convención: **medido** = comprobado con una prueba o medición en esta sesión; **por verificar** = viene de fuentes de terceros o de memoria y hay que confirmarlo antes de apoyarse en ello.
 
@@ -30,7 +30,8 @@ Convención: **medido** = comprobado con una prueba o medición en esta sesión;
 | Repositorio público en GitHub, licencia MIT, README | Hecho |
 | 19 pruebas automáticas (geometría y plantillas) | En verde |
 | Reparto de fotos: sin ubicar, cambio de orden y aviso al exportar (1-1-2027) | Hecho |
-| Guardar proyectos, deshacer/rehacer | Sin empezar |
+| Teléfono rediseñado: lienzo y foto más grandes, mapa del carrusel, gestos, botón Atrás, deshacer al quitar (1-1-2027) | Hecho; falta Android real |
+| Guardar proyectos, deshacer/rehacer general | Sin empezar |
 | Texto, fondo editable, formato personalizado | Sin empezar |
 | Looks de color (motor de la app de presets, 6-12-2026) | Hecho: paso 1 Color (Looks + intensidad, brillo, halación, grano) y paso 2 Carrusel; vista previa y exportación; motor en carga diferida |
 | Ajustes de foto por foto, stickers | Sin empezar |
@@ -85,11 +86,15 @@ Medido con el emulador del navegador integrado (geometría de los elementos), co
 |---|---|---|
 | Escritorio (1280×720 a 2560×1440) | **Rediseñado (ene 2027)** | Ocupa la ventana completa y la página no se desplaza. Con 3 diapositivas 4:5, el lienzo pasó de 34 % a 44 % de la pantalla en 1280×720, de 34 % a 41 % en 1440×900 (64 % con el panel oculto), de 21 % a 48 % en 1920×1080 y de 12 % a 54 % en 2560×1440. Revisado en Chromium; falta Safari y Firefox reales. |
 | Tablet (820×1180 y 1024×768) | Revisado con emulación | Usa la interfaz de escritorio; en vertical el panel pasa abajo. Falta táctil real. |
-| Móvil vertical (375×812) | Revisado | Sin desbordamiento; barra de acciones fija abajo. |
+| Móvil vertical | **Rediseñado (ene 2027)** | Con 390×664 (iPhone con las barras de Safari a la vista), la foto en Color pasó de 35 % a 50 % de la pantalla y el lienzo de 41 % a 53 % (61 % con el panel plegado). Ya no cambia de tamaño entre pestañas. Revisado en Chromium de 360×560 a 412×839, con gestos simulados; falta el resultado en teléfonos reales. |
 | **Móvil horizontal** (844×390, 667×375, 568×320) | **Rediseñado y revisado** | Antes: una columna con el lienzo de ~220 px y las herramientas fuera de pantalla (había que desplazar la página). Ahora: lienzo a la izquierda y herramientas a la derecha con desplazamiento propio; la página no se desplaza y todo está a la vista. Lienzo de 523×217, 399×166 y 300×125 px respectivamente. |
 | Teléfono pequeño vertical (320×568) | **No fiable** | El emulador devolvió un tamaño alterado; sin verificar. |
 | Táctil | Parcial | Se añadió el mínimo de 44 px en botones, pasos y deslizadores en dispositivos con puntero grueso; el emulador lo activa (botones de 44 px). Arrastrar y hacer zoom con el dedo no se ha probado. |
 | Aspecto visual del móvil horizontal | **Rediseñado (9 dic)** | El teléfono girado mantiene la V2 (oscura) en vez de saltar a la interfaz de escritorio: foto o lienzo a la izquierda a todo el alto, columna de herramientas a la derecha y hojas laterales. Se conserva el estado al girar. Revisado con capturas en 568×320, 667×375, 844×390 y 932×430 (`docs/capturas/telefono-horizontal/`). La fila anterior aplica solo a ventanas bajas sin pantalla táctil. |
+
+**Lienzo del teléfono (ene 2027, medido en Chromium)**: el desplazamiento es el nativo y Konva dibuja solo las diapositivas cercanas, así que 20 diapositivas ocupan lo mismo que 5: 4,3 Mpx entre todos los lienzos de la página, lejos del límite de 16,7 Mpx de iOS. Con la CPU cuatro veces más lenta, deslizar y mover el dial dan una mediana de 17 ms por cuadro y pellizcar, 33 ms. Con 12 originales de 33 Mpx, la primera foto aparece a los 0,3 s (antes, a los 4 s, cuando estaban todas).
+
+**Controles automáticos**: `npm run telefono` abre la app en Chrome y comprueba que nada quede cortado, que los botones midan al menos 44 px, que la foto y el lienzo no pierdan pantalla, los gestos, Atrás, deshacer, el orden al compartir y el peso de la primera carga. Lo que Chrome no delata de un iPhone está en `src/phone/iphoneRules.ts`. No reemplaza la prueba en un teléfono.
 
 **Hallazgo técnico**: el tamaño del lienzo se mide con un `ResizeObserver`, que al girar el teléfono llega con retraso; se añadió también la medición en el evento `resize`.
 
@@ -132,7 +137,7 @@ Objetivo: entender cómo se resuelven estas funciones, no replicarlas.
 5. ~~Desplegar~~ Hecho (8 dic 2026): Vercel, gafu.libraphotos.com.
 
 **Etapa C. Que sirva de principio a fin**
-6. Guardar y retomar proyectos (IndexedDB), con deshacer y rehacer. Medir el espacio por proyecto.
+6. Guardar y retomar proyectos (IndexedDB), con deshacer y rehacer. Hoy, al recargar o cerrar, el navegador avisa antes de perder el carrusel, pero no lo guarda. Medir el espacio por proyecto.
 7. Texto, fondo editable y formato personalizado.
 
 **Etapa D. Investigación (en paralelo, en su propia sesión)**

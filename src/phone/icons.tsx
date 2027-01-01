@@ -27,20 +27,20 @@ export const IconAdjust = () => (
 );
 export const IconPhotos = () => (
   <Icon>
-    <rect x="3.5" y="4.5" width="17" height="15" rx="2" />
+    <rect x="3.5" y="4.5" width="17" height="15" />
     <circle cx="9" cy="10" r="1.8" />
     <path d="M4 17l5-4.5 4 3.5 3-2.5 4 3.5" />
   </Icon>
 );
 export const IconTemplate = () => (
   <Icon>
-    <rect x="3" y="6" width="18" height="12" rx="1.5" />
+    <rect x="3" y="6" width="18" height="12" />
     <path d="M9 6v12M15 6v12" />
   </Icon>
 );
 export const IconFormat = () => (
   <Icon>
-    <rect x="7" y="3.5" width="10" height="17" rx="1.5" />
+    <rect x="7" y="3.5" width="10" height="17" />
   </Icon>
 );
 export const IconText = () => (
@@ -56,13 +56,13 @@ export const IconReplace = () => (
 );
 export const IconForward = () => (
   <Icon>
-    <rect x="8" y="8" width="12" height="12" rx="1.5" />
+    <rect x="8" y="8" width="12" height="12" />
     <path d="M5 16V5.5A1.5 1.5 0 0 1 6.5 4H16" />
   </Icon>
 );
 export const IconBackward = () => (
   <Icon>
-    <rect x="4" y="4" width="12" height="12" rx="1.5" />
+    <rect x="4" y="4" width="12" height="12" />
     <path d="M19 8v10.5a1.5 1.5 0 0 1-1.5 1.5H8" />
   </Icon>
 );
@@ -85,4 +85,20 @@ export const IconMove = () => (
   <Icon>
     <path d="M4 9h15M15 5l4 4-4 4M20 16H5M9 12.5 5 16l4 3.5" />
   </Icon>
+);
+export const IconMinus = () => (
+  <Icon>
+    <path d="M5 12h14" />
+  </Icon>
+);
+export const IconClose = () => (
+  <Icon>
+    <path d="M6 6l12 12M18 6L6 18" />
+  </Icon>
+);
+/** Check que se dibuja al aparecer (confirmación de Compartir y Guardar). */
+export const IconCheckDraw = () => (
+  <svg className="ph-check" width="18" height="18" viewBox="0 0 20 20" aria-hidden="true">
+    <path d="M4 10.5 L8.5 15 L16 6" fill="none" stroke="currentColor" strokeWidth="2.5" />
+  </svg>
 );

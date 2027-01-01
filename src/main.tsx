@@ -9,9 +9,10 @@ import "@fontsource/ibm-plex-mono/latin-600.css";
 import "@fontsource/lora/latin-400-italic.css";
 import { App } from "./App.tsx";
 import "./styles.css";
+import "./phone/phone.css";
 
-// En el teléfono el lienzo de un carrusel largo mide miles de px de ancho: con densidad 3 superaría
-// el máximo de memoria de un canvas en iOS. Con 2 se ve nítido y cabe con 20 diapositivas.
+// Con densidad 2 se ve nítido; con 3, cada trazo del lienzo pinta más del doble de píxeles y en un
+// teléfono arrastrar una foto deja de ir pegado al dedo.
 Konva.pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
 
 createRoot(document.getElementById("root")!).render(<App />);

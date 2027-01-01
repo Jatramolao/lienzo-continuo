@@ -6,7 +6,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node --experimental-strip-types --no-warnings \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/ctx-filter.mjs",
+            "command": "node --experimental-strip-types --no-warnings \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/iphone.mjs",
             "timeout": 10
           }
         ]
@@ -18,7 +18,7 @@
           {
             "type": "command",
             "command": "node \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/pruebas.mjs",
-            "timeout": 120
+            "timeout": 240
           }
         ]
       }

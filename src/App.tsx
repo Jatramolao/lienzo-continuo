@@ -5,10 +5,12 @@ import { exportSlides, type ExportFactor, type FilledCell } from "./export.ts";
 import { claimImages, discardImages, getImage, importImage, retainOnly, setGraded } from "./images.ts";
 import { LOOKS } from "./color/looks.ts";
 import { parseSettings, settingsFromLook, settingsKey, type ColorSettings } from "./color/settings.ts";
-import { addPhotos, distribute, loosenPhoto, movePhoto, removePhoto, spreadLayers, type Arrangement, type Slot } from "./arrange.ts";
+import { addPhotos, distribute, loosenPhoto, movePhoto, nextEmpty, removePhoto, spreadLayers, withoutImage, type Arrangement, type Slot } from "./arrange.ts";
 import type { PhotoBoardProps } from "./PhotoBoard.tsx";
 import { EMPTY_CREDITS, parseCredits, type Credits } from "./credits.ts";
 import { useIsPhone } from "./ui.tsx";
+import type { Notice } from "./phone/parts.tsx";
+import { useBack } from "./phone/useBack.ts";
 import { BACKGROUND } from "./stageNodes.tsx";
 import { PhoneColor } from "./phone/PhoneColor.tsx";
 import { PhoneCarousel } from "./phone/PhoneCarousel.tsx";
@@ -17,6 +19,8 @@ import { DesktopColor } from "./desktop/DesktopColor.tsx";
 import { Shell, type Step } from "./desktop/Shell.tsx";
 
 const MAX_SLIDES = 20;
+/** Cuánto queda a mano "Deshacer" tras quitar una foto en el teléfono. */
+const UNDO_MS = 7000;
 
 type Selection = { kind: "layer"; id: string } | { kind: "cell"; index: number } | null;
 
@@ -61,7 +65,7 @@ export function App() {
   const [importing, setImporting] = useState(false);
   /** Tandas de fotos abriéndose: se pueden cruzar, y la primera en terminar no cierra las demás. */
   const imports = useRef({ running: 0, failed: [] as string[] });
-  /** Ventana de exportar del escritorio. */
+  /** Ventana de exportar. */
   const [exporting, setExporting] = useState(false);
   const [step, setStep] = useState<Step>("color");
   const [color, setColorState] = useState<ColorSettings | null>(loadColor);
@@ -124,24 +128,56 @@ export function App() {
     setSelection((s) => (s?.kind === "cell" && s.index >= cells.length ? null : s));
   }, [cells.length]);
 
-  /** Reparte archivos: empieza en `startCell` y rellena las celdas vacías; el resto queda sin ubicar. Sin celdas, van sueltas. */
+  /** Plantilla y diapositivas al día: se pueden cambiar mientras se abren las fotos. */
+  const spaceRef = useRef({ cells, windows });
+  spaceRef.current = { cells, windows };
+
+  /**
+   * Reparte archivos: empieza en `startCell` y rellena las celdas vacías; el resto queda sin ubicar.
+   * Cada foto aparece apenas se abre. Sin celdas van sueltas, y ahí se espera a tenerlas todas: su
+   * tamaño depende de cuántas comparten la diapositiva.
+   */
   const addFiles = useCallback(
     async (files: FileList | File[], startCell?: number) => {
       // Se abren de una en una: en todo momento hay como mucho un original decodificado.
       const candidates = Array.from(files).filter((f) => f.type.startsWith("image/"));
       if (!candidates.length) return;
-      const loaded: Awaited<ReturnType<typeof importImage>>[] = [];
+      type Imported = Awaited<ReturnType<typeof importImage>>;
+      const waiting: Imported[] = [];
+      let first = true;
+      const place = (loaded: Imported[]) => {
+        // Estado actual, no el de cuando empezó la importación: la persona pudo editar mientras tanto.
+        const now = arrangeRef.current;
+        const { cells, windows } = spaceRef.current;
+        const sources = loaded.map((f) => ({ imageId: f.id, naturalWidth: f.naturalWidth, naturalHeight: f.naturalHeight }));
+        // Las imágenes pasan a ser del estado: desde aquí se liberan cuando nadie las referencia.
+        claimImages(loaded.map((f) => f.id));
+        // Elegir una foto abre su edición: añadir fotos no debe abrirla sola.
+        if (cells.length) {
+          // Solo la primera reemplaza a la que hubiera en `startCell`; las demás siguen en los espacios vacíos.
+          const at = first ? startCell : nextEmpty(now.photos, cells.length, startCell);
+          arrange({ ...now, photos: addPhotos(now.photos, cells.length, sources, at).photos });
+        } else {
+          const added = spreadLayers(sources, now.layers, windows, () => crypto.randomUUID());
+          arrange({ ...now, layers: [...now.layers, ...added] });
+        }
+        first = false;
+        discardImages(loaded.map((f) => f.id)); // no-op si todas se usaron; cubre cualquier resto sin dueño
+      };
       const batches = imports.current;
       batches.running++;
       setImporting(true);
       for (const [i, file] of candidates.entries()) {
         if (candidates.length > 1) setMessage(`Abriendo fotos… ${i + 1} de ${candidates.length}`);
         try {
-          loaded.push(await importImage(file));
+          const opened = await importImage(file);
+          if (spaceRef.current.cells.length) place([opened]);
+          else waiting.push(opened);
         } catch {
           batches.failed.push(file.name);
         }
       }
+      if (waiting.length) place(waiting);
       batches.running--;
       if (!batches.running) {
         const failed = batches.failed.splice(0);
@@ -152,24 +188,8 @@ export function App() {
             : "",
         );
       }
-      if (!loaded.length) return;
-
-      // Estado actual, no el de cuando empezó la importación: el usuario pudo editar mientras tanto.
-      const now = arrangeRef.current;
-      const sources = loaded.map((f) => ({ imageId: f.id, naturalWidth: f.naturalWidth, naturalHeight: f.naturalHeight }));
-      // Las imágenes pasan a ser del estado: desde aquí se liberan cuando nadie las referencia.
-      claimImages(loaded.map((f) => f.id));
-      // Elegir una foto abre su edición: añadir fotos no debe abrirla sola.
-      if (cells.length) {
-        const { photos: next } = addPhotos(now.photos, cells.length, sources, startCell);
-        arrange({ ...now, photos: next });
-      } else {
-        const added = spreadLayers(sources, now.layers, windows, () => crypto.randomUUID());
-        arrange({ ...now, layers: [...now.layers, ...added] });
-      }
-      discardImages(loaded.map((f) => f.id)); // no-op si todas se usaron; cubre cualquier resto sin dueño
     },
-    [windows, cells],
+    [],
   );
 
   // Foto de ejemplo para las miniaturas de los Looks antes de que se suba la primera foto.
@@ -192,10 +212,22 @@ export function App() {
     };
   }, []);
 
-  // Libera la memoria de las fotos que ya no están en ninguna celda ni capa.
+  /** Lo último que se quitó en el teléfono, para devolverlo tal como estaba; `shown` es la foto que se miraba en Color. */
+  const [undo, setUndo] = useState<{ before: Arrangement; after: Arrangement; shown: string | undefined } | null>(null);
+  // Vale hasta el siguiente cambio: devolver una copia más vieja borraría lo hecho después.
+  const canUndo = undo !== null && undo.after.photos === photos && undo.after.layers === layers;
   useEffect(() => {
-    retainOnly(new Set([...Object.values(photos).map((p) => p.imageId), ...layers.map((l) => l.imageId)]));
-  }, [photos, layers]);
+    if (!undo) return;
+    if (!canUndo) return setUndo(null);
+    const timer = setTimeout(() => setUndo(null), UNDO_MS);
+    return () => clearTimeout(timer);
+  }, [undo, canUndo]);
+
+  // Libera la memoria de las fotos que ya no están en ninguna celda ni capa, ni se pueden devolver.
+  useEffect(() => {
+    const kept = [{ photos, layers }, ...(canUndo ? [undo.before] : [])];
+    retainOnly(new Set(kept.flatMap((a) => [...Object.values(a.photos), ...a.layers].map((x) => x.imageId))));
+  }, [photos, layers, canUndo]);
 
   // Fotos en uso, en el orden del carrusel (celdas y luego capas libres).
   const usedIds = useMemo(() => {
@@ -216,6 +248,10 @@ export function App() {
   // Aplica el color a las copias de edición que no lo tienen al día, de una en una y empezando por
   // la foto que se está mirando. Espera un momento tras el último cambio: un deslizador no lanza
   // un cálculo por cada paso.
+  const wantedKey = useRef(colorKey);
+  wantedKey.current = colorKey;
+  /** La copia que se está calculando. Si entra otra foto mientras tanto, se espera en vez de repetirla. */
+  const running = useRef<{ id: string; key: string; job: Promise<void> } | null>(null);
   useEffect(() => {
     if (!color || !colorKey) {
       setGrading(false);
@@ -236,19 +272,26 @@ export function App() {
       const { gradeImage } = await import("./color/pipeline.ts");
       for (const id of todo) {
         if (cancelled) break;
+        if (running.current?.id === id && running.current.key === colorKey) {
+          await running.current.job;
+          continue;
+        }
         const e = getImage(id);
         if (!e) continue;
-        try {
-          const bitmap = await gradeImage(e.preview, color);
-          if (cancelled) {
-            bitmap.close();
-            break;
-          }
-          setGraded(id, colorKey, bitmap);
-          setGradedTick((t) => t + 1);
-        } catch (err) {
-          setMessage(`No se pudo aplicar el color: ${err instanceof Error ? err.message : String(err)}`);
-        }
+        const job = gradeImage(e.preview, color).then(
+          (bitmap) => {
+            // Sirve mientras se siga pidiendo el mismo color, aunque ya haya empezado otra vuelta.
+            if (wantedKey.current !== colorKey) return bitmap.close();
+            setGraded(id, colorKey, bitmap);
+            setGradedTick((t) => t + 1);
+          },
+          (err: unknown) => {
+            if (wantedKey.current === colorKey) setMessage(`No se pudo aplicar el color: ${err instanceof Error ? err.message : String(err)}`);
+          },
+        );
+        running.current = { id, key: colorKey, job };
+        await job;
+        if (running.current?.job === job) running.current = null;
       }
       if (!cancelled) setGrading(false);
     }, 150);
@@ -301,14 +344,27 @@ export function App() {
   const patchPhoto = (index: number, patch: Partial<Photo>) =>
     setPhotos((prev) => (prev[index] ? { ...prev, [index]: { ...prev[index]!, ...patch } } : prev));
 
-  const removeSelected = useCallback(() => {
+  /** Quita fotos del carrusel; en el teléfono, donde un toque se escapa, queda a mano "Deshacer". */
+  const remove = (after: Arrangement) => {
+    const before = arrangeRef.current;
+    if (after.photos === before.photos && after.layers === before.layers) return;
+    if (phone) setUndo({ before, after, shown: shownId });
+    arrange(after);
+  };
+  const without = (now: Arrangement, slot: Slot): Arrangement =>
+    slot.kind === "layer"
+      ? { ...now, layers: now.layers.filter((l) => l.id !== slot.id) }
+      : now.photos[slot.index]
+        ? { ...now, photos: removePhoto(now.photos, slot.index, cells.length) }
+        : now;
+
+  const removeSelected = () => {
     // Nunca hay dos a la vez: elegir una foto para moverla deselecciona la del lienzo.
     const slot = selection ?? picked;
-    if (slot?.kind === "layer") setLayers((prev) => prev.filter((l) => l.id !== slot.id));
-    else if (slot?.kind === "cell") setPhotos((prev) => removePhoto(prev, slot.index, cells.length));
     setSelection(null);
     setPicked(null);
-  }, [selection, picked, cells.length]);
+    if (slot) remove(without(arrangeRef.current, slot));
+  };
 
   const moveSelected = (dir: 1 | -1) => {
     if (selection?.kind !== "layer") return;
@@ -330,12 +386,31 @@ export function App() {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [removeSelected]);
+  }, [selection, picked, cells.length, phone]);
+
+  // En el teléfono, Atrás cierra lo que esté abierto y luego vuelve a Color; recién ahí sale.
+  const working = selection !== null || picked !== null;
+  useBack(
+    phone && step === "carousel"
+      ? [
+          () => setStep("color"),
+          ...(exporting || working ? [() => (setSelection(null), setPicked(null), setExporting(false))] : []),
+        ]
+      : [],
+  );
+  // Nada se guarda: recargar sin querer (tirar hacia abajo, por ejemplo) perdería todo.
+  const atRisk = phone && usedIds.length > 0;
+  useEffect(() => {
+    if (!atRisk) return;
+    const ask = (e: BeforeUnloadEvent) => e.preventDefault();
+    window.addEventListener("beforeunload", ask);
+    return () => window.removeEventListener("beforeunload", ask);
+  }, [atRisk]);
 
   const filledCells: FilledCell[] = cells.flatMap((cell, i) => (photos[i] ? [{ cell, photo: photos[i]! }] : []));
   const hasContent = filledCells.length > 0 || layers.length > 0;
 
-  const makeSlides = (factor: ExportFactor, signal?: AbortSignal) =>
+  const makeSlides = (factor: ExportFactor, signal?: AbortSignal, onProgress?: (done: number) => void) =>
     exportSlides({
       layers,
       cells: filledCells,
@@ -347,6 +422,7 @@ export function App() {
       credits,
       factor,
       signal,
+      onProgress,
     });
 
   const fileInput = (
@@ -391,12 +467,7 @@ export function App() {
     },
     onRemove: (slot) => {
       setSelection(null);
-      const now = arrangeRef.current;
-      arrange(
-        slot.kind === "cell"
-          ? { ...now, photos: removePhoto(now.photos, slot.index, cells.length) }
-          : { ...now, layers: now.layers.filter((l) => l.id !== slot.id) },
-      );
+      remove(without(arrangeRef.current, slot));
     },
     onDistribute: () => {
       setSelection(null);
@@ -407,6 +478,21 @@ export function App() {
   const colorName = color ? (LOOKS.find((l) => l.id === color.lookId)?.name ?? "Look") : "Original";
 
   if (phone) {
+    const notice: Notice | null = message
+      ? { text: message, onDismiss: importing ? undefined : () => setMessage("") }
+      : canUndo
+        ? {
+            text: "Foto quitada",
+            action: {
+              label: "Deshacer",
+              onClick: () => {
+                setSelection(null);
+                setActiveId(undo.shown);
+                arrange(undo.before);
+              },
+            },
+          }
+        : null;
     return (
       <>
         {step === "color" ? (
@@ -418,9 +504,15 @@ export function App() {
             onColor={setColor}
             gradedKey={colorKey}
             thumbs={lookThumbs}
-            grading={grading}
-            message={message}
+            importing={importing}
+            notice={notice}
             onAddPhotos={() => pickFiles()}
+            onRemovePhoto={(id) => {
+              // Se sigue mirando la que estaba al lado, no la primera.
+              const i = usedIds.indexOf(id);
+              setActiveId(usedIds[i + 1] ?? usedIds[i - 1]);
+              remove(withoutImage(arrangeRef.current, id, cells.length));
+            }}
             onNext={() => {
               setSelection(null);
               setStep("carousel");
@@ -442,7 +534,10 @@ export function App() {
             photos={photos}
             layers={layers}
             selection={selection}
-            onSelection={setSelection}
+            onSelection={(slot) => {
+              if (slot) setPicked(null);
+              setSelection(slot);
+            }}
             colorKey={colorKey}
             colorName={colorName}
             grading={grading}
@@ -453,14 +548,16 @@ export function App() {
             onRemove={removeSelected}
             onMove={moveSelected}
             board={board}
-            onPickFiles={() => pickFiles(selection?.kind === "cell" ? selection.index : undefined)}
             onBack={() => {
               setSelection(null);
+              setPicked(null);
               setStep("color");
             }}
+            exporting={exporting}
+            onExporting={setExporting}
             makeSlides={makeSlides}
             canExport={hasContent && !importing}
-            message={message}
+            notice={notice}
           />
         )}
         {fileInput}

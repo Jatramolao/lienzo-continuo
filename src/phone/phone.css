@@ -1,0 +1,1386 @@
+/* ---- Teléfono --------------------------------------------------------------
+   Interfaz de una mano: la foto o el lienzo ocupan lo que sobra, el panel mide siempre lo mismo
+   (así nada salta al cambiar de pestaña) y todo lo que se toca mide al menos 44 px.
+   La activa `useIsPhone()` (ui.tsx). En horizontal, al final, las herramientas van a la derecha. */
+
+/* Tirar hacia abajo no recarga: se perdería el trabajo. */
+html:has(.phone),
+body:has(.phone) {
+  overscroll-behavior: none;
+}
+
+.phone {
+  --ph-bg: #000000;
+  --ph-raise: #141414;
+  --ph-raise-2: #2b2b2b;
+  --ph-line: #767676;
+  --ph-ink: #f0f0f0;
+  --ph-muted: #9a9a9a;
+  --ph-amber: #f7a810;
+  --ph-amber-ink: #000000;
+  --ph-danger: #ff6b5b;
+  /* Lo que mide el contenido del panel: una tira y una línea de acciones. */
+  --ph-strip: 64px;
+  --ph-foot: 44px;
+  --ph-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--ph-bg);
+  color: var(--ph-ink);
+  color-scheme: dark;
+  overflow: hidden;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+  /* Dos dedos acercan la foto, nunca la página. */
+  touch-action: pan-x pan-y;
+  --focus: var(--ph-amber);
+}
+
+/* En teléfonos altos sobra espacio bajo la foto: las miniaturas crecen. */
+@media (orientation: portrait) and (min-height: 740px) {
+  .phone {
+    --ph-strip: 80px;
+  }
+}
+
+.phone button {
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.phone button:disabled {
+  cursor: default;
+}
+
+/* ---- Barra superior ------------------------------------------------------ */
+
+.ph-top {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+  padding: calc(env(safe-area-inset-top) + 6px) 12px 6px;
+}
+
+.ph-top-side {
+  display: flex;
+  min-width: 0;
+}
+
+.ph-top-end {
+  justify-content: flex-end;
+}
+
+.ph-title {
+  display: grid;
+  justify-items: center;
+  min-width: 0;
+  line-height: 1.2;
+}
+
+.ph-title-main {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.ph-title-sub {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--ph-muted);
+}
+
+/* ---- Botones ------------------------------------------------------------- */
+
+.phone .ph-cta,
+.phone .ph-outline {
+  min-height: 44px;
+  padding: 0 16px;
+  font-size: 15px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.phone .ph-cta {
+  background: var(--ph-amber);
+  color: var(--ph-amber-ink);
+}
+
+.phone .ph-outline {
+  border: 1px solid var(--ph-line);
+}
+
+.phone .ph-cta:disabled,
+.phone .ph-outline:disabled {
+  opacity: 0.4;
+}
+
+.phone .ph-wide {
+  flex: none;
+  width: 100%;
+  min-height: 48px;
+}
+
+.phone .ph-cta-big {
+  min-height: 52px;
+  padding: 0 32px;
+}
+
+.phone .ph-sq {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  background: var(--ph-raise);
+}
+
+.phone .ph-sq:disabled {
+  opacity: 0.35;
+}
+
+.ph-icon {
+  display: block;
+  width: 24px;
+  height: 24px;
+}
+
+/* ---- Foto y lienzo ------------------------------------------------------- */
+
+.ph-media {
+  position: relative;
+  flex: 1 1 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.ph-photo {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.ph-photo-move {
+  position: absolute;
+  inset: 0;
+  transform-origin: 0 0;
+  transition: transform 0.28s var(--ph-ease);
+}
+
+.ph-photo-move.is-peeking {
+  transition: none;
+}
+
+/* Fuera del flujo: así el tamaño real de la foto nunca empuja el panel (Safari en iOS le daba al
+   canvas su alto intrínseco y la foto tapaba la tira). */
+.ph-photo-img {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.ph-photo-img.from-right {
+  --from: 40px;
+  animation: ph-enter 0.24s var(--ph-ease);
+}
+
+.ph-photo-img.from-left {
+  --from: -40px;
+  animation: ph-enter 0.24s var(--ph-ease);
+}
+
+@keyframes ph-enter {
+  from {
+    transform: translateX(var(--from));
+    opacity: 0.3;
+  }
+}
+
+.ph-count,
+.ph-badge,
+.ph-hint {
+  position: absolute;
+  z-index: 2;
+  padding: 6px 10px;
+  background: rgba(0, 0, 0, 0.78);
+  font-size: 13px;
+  pointer-events: none;
+}
+
+.ph-count {
+  top: 8px;
+  right: 8px;
+  font-family: var(--mono);
+  font-size: 12px;
+}
+
+.ph-badge {
+  top: 8px;
+  left: 8px;
+}
+
+.ph-hint {
+  bottom: 12px;
+  left: 50%;
+  width: max-content;
+  max-width: calc(100% - 32px);
+  text-align: center;
+  transform: translateX(-50%);
+}
+
+.ph-stage-area {
+  position: absolute;
+  inset: 0;
+}
+
+.ph-scroller {
+  width: 100%;
+  height: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-snap-type: x mandatory;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  touch-action: pan-x;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.ph-scroller.is-free {
+  scroll-snap-type: none;
+}
+
+.ph-track {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  height: 100%;
+}
+
+.ph-track-inner {
+  position: relative;
+  width: 100%;
+}
+
+.ph-snap {
+  position: absolute;
+  top: 0;
+  height: 1px;
+  scroll-snap-align: center;
+  pointer-events: none;
+}
+
+.ph-stage {
+  position: absolute;
+  top: 0;
+}
+
+/* ---- Avisos -------------------------------------------------------------- */
+
+.ph-toast {
+  position: absolute;
+  z-index: 3;
+  right: 12px;
+  bottom: 10px;
+  left: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  max-width: 420px;
+  min-height: 48px;
+  margin-inline: auto;
+  padding: 2px 2px 2px 14px;
+  border: 1px solid var(--ph-line);
+  background: var(--ph-raise);
+  font-size: 14px;
+  line-height: 1.35;
+  animation: ph-pop 0.2s ease-out;
+}
+
+.ph-toast > span {
+  min-width: 0;
+  padding-block: 8px;
+  overflow-wrap: anywhere;
+}
+
+.phone .ph-toast-action {
+  flex: none;
+  min-height: 44px;
+  padding: 0 14px;
+  color: var(--ph-amber);
+  font-weight: 600;
+}
+
+.phone .ph-toast-close {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  color: var(--ph-muted);
+}
+
+/* ---- Mapa del carrusel --------------------------------------------------- */
+
+.ph-map {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+  padding: 1px 12px 1px 16px;
+}
+
+.ph-map-strip {
+  flex: 1 1 0;
+  min-width: 0;
+  /* Aire para el marco ámbar, que sobresale 2 px. */
+  padding: 3px 2px;
+  overflow: auto hidden;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+
+.ph-map-inner {
+  position: relative;
+  display: flex;
+}
+
+.ph-map-img {
+  position: absolute;
+  inset: 0;
+  margin-block: auto;
+}
+
+.phone .ph-map-slide {
+  position: relative;
+  flex: none;
+  padding: 0;
+}
+
+.ph-map-slide + .ph-map-slide {
+  box-shadow: inset 1px 0 0 rgba(247, 168, 16, 0.7);
+}
+
+.ph-map-mark {
+  position: absolute;
+  top: -1px;
+  bottom: -1px;
+  left: 0;
+  outline: 2px solid var(--ph-amber);
+  pointer-events: none;
+}
+
+.ph-map-count {
+  display: flex;
+  align-items: center;
+  flex: none;
+}
+
+.ph-map-count output {
+  min-width: 32px;
+  font-family: var(--mono);
+  font-size: 15px;
+  text-align: center;
+}
+
+/* ---- Panel --------------------------------------------------------------- */
+
+.ph-panel {
+  position: relative;
+  z-index: 1;
+  flex-shrink: 0;
+  height: calc(var(--ph-strip) + var(--ph-foot) + 24px);
+  padding: 18px 16px 6px;
+  background: var(--ph-bg);
+}
+
+.ph-panel.is-closed {
+  height: 20px;
+  padding-block: 0;
+}
+
+.ph-panel.is-tall {
+  height: auto;
+}
+
+/* Tirador: se ve una raya y se toca una franja de 44 px que asoma sobre lo de arriba. */
+.phone .ph-grip {
+  position: absolute;
+  top: -22px;
+  left: 50%;
+  display: grid;
+  place-items: end center;
+  width: 132px;
+  height: 44px;
+  margin-left: -66px;
+  padding: 0 0 11px;
+  touch-action: none;
+}
+
+.ph-grip::after {
+  content: "";
+  width: 36px;
+  height: 3px;
+  background: var(--ph-line);
+}
+
+/* La franja no debe robarle toques a los botones del mapa. */
+.is-carousel .ph-grip {
+  top: -6px;
+  height: 28px;
+}
+
+.ph-note {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.35;
+  color: var(--ph-muted);
+}
+
+.ph-note-warn {
+  color: var(--ph-amber);
+}
+
+.ph-note-pad {
+  padding: 12px 0;
+  font-size: 14px;
+}
+
+/* Línea de acciones bajo una tira */
+.ph-foot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: var(--ph-foot);
+}
+
+.ph-foot .ph-note {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.ph-label {
+  font-size: 15px;
+  font-weight: 500;
+}
+
+/* Tiras horizontales: Looks, fotos y plantillas */
+.ph-strip {
+  display: flex;
+  gap: 8px;
+  height: var(--ph-strip);
+  margin-inline: -16px;
+  padding-inline: 16px;
+  overflow: auto hidden;
+  overscroll-behavior: contain;
+  scroll-padding-inline: 16px;
+  scrollbar-width: none;
+}
+
+.ph-strip::-webkit-scrollbar,
+.ph-chips::-webkit-scrollbar,
+.ph-map-strip::-webkit-scrollbar,
+.ph-scroller::-webkit-scrollbar,
+.ph-export-strip::-webkit-scrollbar {
+  display: none;
+}
+
+.ph-looks {
+  height: calc(var(--ph-strip) + var(--ph-foot));
+}
+
+.phone .ph-look {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 4px;
+  width: 88px;
+  height: 100%;
+  padding: 0;
+}
+
+.ph-look-media {
+  position: relative;
+  flex: 1 1 0;
+  min-height: 0;
+  background: var(--ph-raise);
+}
+
+.ph-look-media img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.ph-look-name,
+.ph-template-name {
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--ph-muted);
+  text-align: center;
+  white-space: nowrap;
+}
+
+.ph-look-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* El marco va en una capa encima: un contorno quedaría debajo de la imagen. */
+.ph-look[aria-pressed="true"] .ph-look-media::after,
+.ph-thumb[aria-pressed="true"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 2px solid var(--ph-amber);
+}
+
+.ph-look[aria-pressed="true"] .ph-look-name,
+.ph-template[aria-pressed="true"] .ph-template-name {
+  color: var(--ph-ink);
+  font-weight: 600;
+}
+
+.phone .ph-thumb {
+  position: relative;
+  flex: none;
+  width: calc(var(--ph-strip) * 0.8);
+  height: calc(var(--ph-strip) - 4px);
+  padding: 0;
+  background: var(--ph-raise);
+}
+
+.ph-thumb-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.phone .ph-thumb-add,
+.phone .ph-thumb-empty {
+  border: 1px dashed var(--ph-line);
+  background: none;
+}
+
+.phone .ph-thumb-add {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  border-style: solid;
+  font-size: 12px;
+  line-height: 1.2;
+}
+
+.ph-thumb-add > span {
+  font-size: 20px;
+  line-height: 1;
+}
+
+.ph-thumb-num {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  min-width: 18px;
+  padding: 1px 4px;
+  background: #000;
+  color: #fff;
+  font: 500 11px/1.4 var(--mono);
+  text-align: center;
+}
+
+.ph-strip-label {
+  flex: none;
+  align-self: center;
+  width: min-content;
+  padding-inline: 4px;
+  font: 400 12px/1.3 var(--mono);
+  color: var(--ph-amber);
+}
+
+.phone .ph-template {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  justify-content: space-between;
+  min-width: 72px;
+  height: 100%;
+  padding: 0;
+}
+
+.ph-template-media {
+  display: grid;
+  flex: 1 1 0;
+  place-items: center;
+  min-height: 0;
+}
+
+.ph-template canvas {
+  display: block;
+}
+
+.ph-template[aria-pressed="true"] canvas {
+  outline: 2px solid var(--ph-amber);
+  outline-offset: -1px;
+}
+
+.ph-templates {
+  gap: 14px;
+}
+
+/* ---- Ajustes ------------------------------------------------------------- */
+
+.ph-chips {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-inline: -16px;
+  padding-inline: 16px;
+  overflow: auto hidden;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+
+.ph-chips .ph-note {
+  flex: 1 1 0;
+  padding-left: 6px;
+}
+
+.phone .ph-chip {
+  flex: none;
+  min-height: 44px;
+  padding: 0 13px;
+  background: var(--ph-raise);
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.phone .ph-chip[aria-pressed="true"],
+.phone .ph-seg button[aria-pressed="true"] {
+  background: var(--ph-ink);
+  color: var(--ph-bg);
+}
+
+.phone .ph-chip.is-danger {
+  color: var(--ph-danger);
+}
+
+.phone .ph-end {
+  margin-left: auto;
+}
+
+.phone .ph-chip.is-quiet {
+  background: none;
+  color: var(--ph-amber);
+}
+
+/* Opciones que se reparten el ancho */
+.ph-seg {
+  display: flex;
+  border: 1px solid var(--ph-line);
+}
+
+.phone .ph-seg button {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 44px;
+  padding: 2px 4px;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.25;
+}
+
+.ph-seg button + button {
+  border-left: 1px solid var(--ph-line);
+}
+
+.ph-seg span {
+  display: block;
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.ph-chips + .ph-seg {
+  margin-top: 8px;
+}
+
+.ph-knob {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 72px;
+  align-items: center;
+  gap: 12px;
+  height: 52px;
+  margin-top: 6px;
+}
+
+.ph-foot + .ph-knob {
+  margin-top: 0;
+}
+
+.ph-knob-value {
+  display: flex;
+  align-items: baseline;
+  justify-content: flex-end;
+  gap: 2px;
+  font-family: var(--mono);
+  font-size: 13px;
+  color: var(--ph-amber);
+}
+
+.ph-knob-value .ph-roll {
+  font-size: 22px;
+}
+
+/* Número que gira (odómetro) */
+.ph-roll {
+  display: inline-flex;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+
+.ph-roll-col {
+  display: inline-block;
+  width: 0;
+  height: 1.2em;
+  overflow: hidden;
+  transition: width 0.25s ease;
+}
+
+.ph-roll-col[data-on] {
+  width: 0.62em;
+}
+
+.ph-roll-strip {
+  display: flex;
+  flex-direction: column;
+  height: 1000%;
+  transition: transform 0.45s var(--ph-ease);
+}
+
+.ph-roll-strip > span {
+  height: 10%;
+  text-align: center;
+}
+
+/* Deslizador: marcas que se iluminan + input nativo transparente encima */
+.ph-dial {
+  position: relative;
+  height: 48px;
+  /* El dedo mueve el valor; no desplaza nada. */
+  touch-action: none;
+}
+
+.ph-dial-ticks {
+  position: absolute;
+  inset: 0 1px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  pointer-events: none;
+}
+
+.ph-dial-tick {
+  width: 1px;
+  height: 12px;
+  background: var(--ph-line);
+}
+
+.ph-dial-tick[data-major] {
+  height: 24px;
+}
+
+.ph-dial-tick[data-lit] {
+  background: var(--ph-amber);
+}
+
+.phone input.ph-dial-input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 48px;
+  margin: 0;
+  cursor: ew-resize;
+  touch-action: none;
+}
+
+.phone input.ph-dial-input::-webkit-slider-runnable-track {
+  height: 48px;
+  background: transparent;
+}
+
+.phone input.ph-dial-input::-webkit-slider-thumb {
+  width: 4px;
+  height: 44px;
+  margin-top: 2px;
+  border: 0;
+  border-radius: 0;
+  background: var(--ph-ink);
+  box-shadow: none;
+}
+
+.phone input.ph-dial-input::-moz-range-track,
+.phone input.ph-dial-input::-moz-range-progress {
+  background: transparent;
+}
+
+.phone input.ph-dial-input::-moz-range-thumb {
+  width: 4px;
+  height: 44px;
+  border: 0;
+  border-radius: 0;
+  background: var(--ph-ink);
+  box-shadow: none;
+}
+
+/* ---- Créditos ------------------------------------------------------------ */
+
+.ph-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.ph-field {
+  display: grid;
+  padding: 6px 10px 5px;
+  border: 1px solid var(--ph-line);
+}
+
+.ph-field:focus-within {
+  border-color: var(--ph-amber);
+}
+
+.ph-field > span {
+  font-size: 12px;
+  color: var(--ph-muted);
+}
+
+/* 16 px: con menos, Safari acerca la página al escribir. */
+.ph-field input {
+  width: 100%;
+  min-height: 26px;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--ph-ink);
+  font: inherit;
+  font-size: 16px;
+}
+
+.ph-field input::placeholder {
+  color: #767676;
+}
+
+/* ---- Pestañas ------------------------------------------------------------ */
+
+.ph-tabs {
+  position: relative;
+  display: flex;
+  flex-shrink: 0;
+  padding: 2px 4px calc(env(safe-area-inset-bottom) + 2px);
+  border-top: 1px solid var(--ph-raise-2);
+}
+
+/* Marca ámbar que se desliza a la pestaña activa */
+.ph-tabs-mark {
+  position: absolute;
+  top: -1px;
+  left: 4px;
+  height: 2px;
+  background: var(--ph-amber);
+  transition: transform 0.4s var(--ph-ease);
+}
+
+.phone .ph-tab {
+  flex: 1 1 0;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 2px;
+  min-width: 0;
+  min-height: 48px;
+  padding: 0;
+  font-size: 12px;
+  line-height: 1.2;
+  color: var(--ph-muted);
+}
+
+.phone .ph-tab[aria-current="page"] {
+  color: var(--ph-amber);
+  font-weight: 600;
+}
+
+.phone .ph-tab.is-danger {
+  color: var(--ph-danger);
+}
+
+.phone .ph-tab:disabled {
+  opacity: 0.35;
+}
+
+/* ---- Pantalla inicial ---------------------------------------------------- */
+
+.ph-welcome {
+  position: relative;
+  flex: 1 1 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: calc(env(safe-area-inset-top) + 16px) 24px 12px;
+  overflow-y: auto;
+  text-align: center;
+}
+
+/* Centra si sobra alto y deja desplazarse si falta. */
+.ph-welcome::before,
+.ph-welcome::after {
+  content: "";
+  flex: 1 0 0;
+}
+
+.ph-welcome .mark {
+  margin-bottom: clamp(12px, 5dvh, 44px);
+  font-size: 40px;
+}
+
+.ph-welcome-title {
+  margin: 0;
+  font-size: 26px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.ph-welcome p {
+  max-width: 32ch;
+  margin: 0;
+  color: var(--ph-muted);
+}
+
+.ph-welcome .ph-cta {
+  margin-top: 12px;
+}
+
+.privacy-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: 13px;
+  color: var(--ph-muted);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.is-empty .ph-panel {
+  height: auto;
+  padding-bottom: calc(env(safe-area-inset-bottom) + 12px);
+}
+
+/* ---- Exportar ------------------------------------------------------------ */
+
+.ph-export {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  margin: 0;
+  padding: calc(env(safe-area-inset-top) + 6px) 16px calc(env(safe-area-inset-bottom) + 10px);
+  border: 0;
+  outline: none;
+  background: var(--ph-bg);
+  color: var(--ph-ink);
+}
+
+.ph-export[open] {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  animation: ph-rise 0.28s var(--ph-ease);
+}
+
+@keyframes ph-rise {
+  from {
+    transform: translateY(40px);
+    opacity: 0;
+  }
+}
+
+.ph-export-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex: none;
+}
+
+.ph-export-title {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+/* La vista previa toma el alto que sobra: los botones nunca quedan fuera de la pantalla. */
+.ph-export-strip {
+  display: flex;
+  align-items: center;
+  flex: 1 1 0;
+  gap: 3px;
+  min-height: 72px;
+  margin-inline: -16px;
+  padding-inline: 16px;
+  overflow: auto hidden;
+  overscroll-behavior: contain;
+  scroll-snap-type: x proximity;
+  scroll-padding-inline: 16px;
+  scrollbar-width: none;
+  container-type: size;
+}
+
+.ph-export-strip::before,
+.ph-export-strip::after {
+  content: "";
+  flex: 1 0 0;
+}
+
+.ph-export-item {
+  position: relative;
+  flex: none;
+  height: min(100cqh, calc((100cqw - 32px) * 1.25));
+  max-width: calc(100cqw - 32px);
+  margin: 0;
+  background: var(--ph-raise);
+  scroll-snap-align: center;
+}
+
+.ph-export-item[data-loading] {
+  animation: ph-breathe 1.4s ease-in-out infinite alternate;
+}
+
+@keyframes ph-breathe {
+  to {
+    background: var(--ph-raise-2);
+  }
+}
+
+.ph-export-item img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.ph-export-item figcaption {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  min-width: 22px;
+  padding: 2px 5px;
+  background: #000;
+  font: 500 12px/1.4 var(--mono);
+  text-align: center;
+}
+
+.ph-export-foot {
+  display: grid;
+  flex: none;
+  gap: 8px;
+}
+
+.ph-export-foot > .ph-note:last-child {
+  margin-top: -6px;
+}
+
+/* Botones que muestran el avance y un check al terminar */
+.ph-progress {
+  position: relative;
+  overflow: hidden;
+}
+
+.phone .ph-progress[data-state="loading"] {
+  background: var(--ph-raise-2);
+  color: var(--ph-ink);
+  opacity: 1;
+}
+
+.ph-progress-bar {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 4px;
+  background: var(--ph-amber);
+  transform-origin: left;
+  transition: transform 0.25s linear;
+}
+
+.ph-progress-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  animation: ph-pop 0.3s ease-out;
+}
+
+.phone .ph-progress[data-state="done"] {
+  border-color: var(--ph-amber);
+  color: var(--ph-amber);
+}
+
+.ph-check path {
+  stroke-dasharray: 24;
+  animation: ph-draw 0.38s 0.12s ease-out both;
+}
+
+@keyframes ph-pop {
+  from {
+    transform: scale(0.92);
+    opacity: 0;
+  }
+}
+
+@keyframes ph-draw {
+  from {
+    stroke-dashoffset: 24;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+/* ---- Teléfono en horizontal ----------------------------------------------
+   La foto o el lienzo a la izquierda, a todo el alto; las herramientas en una columna a la derecha,
+   al alcance del pulgar. Misma consulta que la parte horizontal de PHONE en ui.tsx. */
+
+@media (orientation: landscape) and (max-height: 540px) {
+  .phone {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) clamp(272px, 40vw, 360px);
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      "media top"
+      "media panel"
+      "media tabs";
+    padding-right: env(safe-area-inset-right);
+    padding-left: env(safe-area-inset-left);
+  }
+
+  .phone.is-carousel {
+    grid-template-areas:
+      "media top"
+      "media panel"
+      "map tabs";
+  }
+
+  .ph-media {
+    grid-area: media;
+  }
+
+  .ph-map {
+    grid-area: map;
+  }
+
+  .ph-top {
+    grid-area: top;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+
+  .ph-tabs {
+    grid-area: tabs;
+  }
+
+  .ph-top,
+  .ph-panel,
+  .ph-tabs {
+    border-left: 1px solid var(--ph-raise-2);
+  }
+
+  .ph-panel,
+  .ph-panel.is-tall,
+  .ph-panel.is-closed {
+    grid-area: panel;
+    height: auto;
+    min-height: 0;
+    padding: 6px 12px;
+    overflow: hidden auto;
+    overscroll-behavior: contain;
+  }
+
+  .phone .ph-grip {
+    display: none;
+  }
+
+  /* Hay alto y falta ancho: las tiras pasan a grilla y el panel se desplaza hacia abajo. */
+  .ph-strip,
+  .ph-looks {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(54px, 1fr));
+    gap: 6px;
+    height: auto;
+    margin-inline: 0;
+    padding-inline: 0;
+    overflow: visible;
+  }
+
+  .ph-looks {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .phone .ph-look {
+    width: auto;
+    height: auto;
+  }
+
+  .ph-look-media {
+    flex: none;
+    aspect-ratio: 1;
+  }
+
+  .phone .ph-thumb {
+    width: auto;
+    height: auto;
+    aspect-ratio: 4 / 5;
+  }
+
+  .ph-strip-label {
+    grid-column: 1 / -1;
+    justify-self: start;
+    width: auto;
+  }
+
+  .ph-templates {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .phone .ph-template {
+    gap: 2px;
+    height: auto;
+  }
+
+  /* El aviso y su botón van antes: debajo de todas las plantillas no se verían. */
+  .ph-panel {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .ph-templates + .ph-foot {
+    order: -1;
+  }
+
+  .ph-template-media {
+    flex: none;
+    height: 50px;
+  }
+
+  .ph-chips {
+    flex-wrap: wrap;
+    margin-inline: 0;
+    padding-inline: 0;
+    overflow: visible;
+  }
+
+  .phone .ph-chips .ph-chip {
+    flex: 1 1 30%;
+  }
+
+  .ph-chips .ph-note {
+    flex-basis: 100%;
+    padding-left: 0;
+  }
+
+  .ph-foot {
+    height: auto;
+    min-height: var(--ph-foot);
+    flex-wrap: wrap;
+  }
+
+  .ph-welcome {
+    grid-column: 1;
+    grid-row: 1 / -1;
+    gap: 6px;
+  }
+
+  .ph-welcome .mark {
+    margin-bottom: 10px;
+    font-size: 32px;
+  }
+
+  .ph-welcome-title {
+    font-size: 22px;
+  }
+
+  .ph-welcome .ph-cta {
+    margin-top: 6px;
+  }
+
+  .phone.is-empty {
+    grid-template-areas: none;
+    grid-template-rows: minmax(0, 1fr);
+  }
+
+  .is-empty .ph-panel {
+    grid-area: auto;
+    grid-column: 2;
+  }
+
+  /* Exportar: la vista previa a la izquierda y los botones a la derecha. */
+  .ph-export[open] {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) clamp(272px, 40vw, 360px);
+    grid-template-rows: auto minmax(0, 1fr);
+    gap: 6px 16px;
+    padding-right: calc(env(safe-area-inset-right) + 12px);
+    padding-left: env(safe-area-inset-left);
+  }
+
+  .ph-export-strip {
+    grid-row: 1 / -1;
+    margin-inline: 0;
+  }
+
+  .ph-export-head,
+  .ph-export-foot {
+    grid-column: 2;
+  }
+
+  .ph-export-foot {
+    align-content: start;
+    overflow-y: auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .phone,
+  .phone *,
+  .phone *::before,
+  .phone *::after {
+    animation: none !important;
+  }
+}

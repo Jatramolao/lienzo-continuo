@@ -59,6 +59,15 @@ export function addPhotos(photos: Photos, cellCount: number, incoming: Source[],
   return { photos: out, last };
 }
 
+/** Primer espacio vacío desde `start`, dando la vuelta; undefined si están todos ocupados. */
+export function nextEmpty(photos: Photos, cellCount: number, start = 0): number | undefined {
+  for (let n = 0; n < cellCount; n++) {
+    const i = (start + n) % cellCount;
+    if (!photos[i]) return i;
+  }
+  return undefined;
+}
+
 /** Lleva la foto de `from` a la posición `to`. Si ahí había otra, cambian de lugar. */
 export function movePhoto(state: Arrangement, from: Slot, to: number, cellCount: number): Arrangement {
   const photos = { ...state.photos };
@@ -83,6 +92,19 @@ export function movePhoto(state: Arrangement, from: Slot, to: number, cellCount:
 export function removePhoto(photos: Photos, index: number, cellCount: number): Photos {
   const { [index]: _removed, ...rest } = photos;
   return compact(rest, cellCount);
+}
+
+/** Saca del todo una foto, esté donde esté. Si deja un espacio vacío, lo ocupa la primera sin ubicar. */
+export function withoutImage(state: Arrangement, imageId: string, cellCount: number): Arrangement {
+  let next: Arrangement = { photos: state.photos, layers: state.layers.filter((l) => l.imageId !== imageId) };
+  for (const i of placedIndexes(state.photos, cellCount)) {
+    if (next.photos[i]?.imageId !== imageId) continue;
+    next = { ...next, photos: removePhoto(next.photos, i, cellCount) };
+    const spare = spareIndexes(next.photos, cellCount).find((s) => next.photos[s]!.imageId !== imageId);
+    if (spare !== undefined) next = movePhoto(next, { kind: "cell", index: spare }, i, cellCount);
+  }
+  const photos = Object.fromEntries(Object.entries(next.photos).filter(([, p]) => p.imageId !== imageId));
+  return { ...next, photos: compact(photos, cellCount) };
 }
 
 /**

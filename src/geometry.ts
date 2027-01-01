@@ -100,6 +100,26 @@ export function layerBounds(layer: Layer): Rect {
   return { x, y, width: Math.max(...xs) + layer.x - x, height: Math.max(...ys) + layer.y - y };
 }
 
+/** Giro entre -180 y 180; cerca de un ángulo recto se queda en él. */
+export function snapTurn(degrees: number, tolerance = 4): number {
+  const d = ((((degrees + 180) % 360) + 360) % 360) - 180;
+  const right = Math.round(d / 90) * 90;
+  const snapped = Math.abs(d - right) <= tolerance ? right : d;
+  return snapped === -180 ? 180 : snapped + 0; // + 0: sin cero negativo
+}
+
+/**
+ * Capa con otra escala y otro giro: el punto del lienzo que estaba en `from` queda en `to`. Con dos
+ * dedos son el punto medio antes y ahora; con un deslizador, el centro de la foto en ambos.
+ */
+export function reshapeLayer(layer: Layer, scale: number, rotation: number, from: Point, to: Point = from): Pick<Layer, "x" | "y" | "scale" | "rotation"> {
+  const k = scale / layer.scale;
+  const a = ((rotation - layer.rotation) * Math.PI) / 180;
+  const dx = (layer.x - from.x) * k;
+  const dy = (layer.y - from.y) * k;
+  return { x: to.x + dx * Math.cos(a) - dy * Math.sin(a), y: to.y + dx * Math.sin(a) + dy * Math.cos(a), scale, rotation };
+}
+
 /** Dibuja una capa dentro de la ventana de recorte `window` (desplazando el origen). */
 export function drawLayerInWindow(
   ctx: CanvasRenderingContext2D,
@@ -162,6 +182,18 @@ export function focusFromOffset(cell: Rect, photoRect: Rect): { focusX: number; 
     focusX: ox > 1e-9 ? clamp01(-photoRect.x / ox) : 0.5,
     focusY: oy > 1e-9 ? clamp01(-photoRect.y / oy) : 0.5,
   };
+}
+
+/**
+ * Cambia el zoom de la foto sin que se mueva lo que hay bajo los dedos: el punto de la celda que
+ * estaba en `from` queda en `to`, hasta donde lo permitan los bordes.
+ */
+export function zoomPhoto(cell: Rect, photo: Photo, zoom: number, from: Point, to: Point = from): Pick<Photo, "zoom" | "focusX" | "focusY"> {
+  const before = photoRectInCell(cell, photo);
+  const next = Math.min(MAX_CELL_ZOOM, Math.max(1, zoom));
+  const k = photoRectInCell(cell, { ...photo, zoom: next }).width / before.width;
+  const rect = { x: to.x - (from.x - before.x) * k, y: to.y - (from.y - before.y) * k, width: before.width * k, height: before.height * k };
+  return { zoom: next, ...focusFromOffset(cell, rect) };
 }
 
 // ---- Polígonos --------------------------------------------------------------
