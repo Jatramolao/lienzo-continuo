@@ -4,6 +4,11 @@ import type { Slot } from "../arrange.ts";
 /** Lo elegido en el lienzo: una celda de la plantilla o una foto suelta. */
 export type Selection = Slot | null;
 
+/** Nombres de las teclas según el computador. */
+const mac = typeof navigator !== "undefined" && /Mac/.test(navigator.platform);
+export const KEY_MOD = mac ? "⌘" : "Ctrl";
+export const KEY_DELETE = mac ? "⌫" : "Supr";
+
 /** Tipo con que viaja una foto al arrastrarla dentro de la app (no es un archivo). */
 export const SLOT_MIME = "application/x-gafu-foto";
 

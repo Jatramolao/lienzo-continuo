@@ -6,6 +6,7 @@ import { TEMPLATES, templateCells } from "../templates.ts";
 import { CREDIT_FIELDS, type Credits } from "../credits.ts";
 import type { Slot } from "../arrange.ts";
 import { PhotoThumb } from "../PhotoThumb.tsx";
+import { KEY_DELETE, KEY_MOD } from "./types.ts";
 import { FormatPicker, Slider, TemplateThumb } from "../ui.tsx";
 
 type Tab = "template" | "format" | "credits";
@@ -232,7 +233,7 @@ function PhotoPanel(a: PhotoActions) {
             format={(v) => `${v.toFixed(2).replace(".", ",")}×`}
             onChange={(zoom) => a.onPatchPhoto({ zoom })}
           />
-          <p className="dk-note">Arrastra la foto para encuadrarla. Pellizca sobre ella, o usa Ctrl y la rueda, para acercar.</p>
+          <p className="dk-note">Arrastra la foto para encuadrarla. Pellizca sobre ella, o usa {KEY_MOD} y la rueda, para acercar.</p>
           <button type="button" className="dk-btn" disabled={!framed} onClick={() => a.onPatchPhoto({ zoom: 1, focusX: 0.5, focusY: 0.5 })}>
             Volver al encuadre inicial
           </button>
@@ -264,7 +265,7 @@ function PhotoPanel(a: PhotoActions) {
             </Action>
           </>
         )}
-        <Action keys="Supr" danger onClick={a.onRemove}>
+        <Action keys={KEY_DELETE} danger onClick={a.onRemove}>
           Quitar del carrusel
         </Action>
       </div>

@@ -10,7 +10,7 @@ import { Canvas, type CanvasHandle } from "./Canvas.tsx";
 import { ExportDialog } from "./ExportDialog.tsx";
 import { Panel, type CarouselSettings, type PhotoActions } from "./Panel.tsx";
 import { Tray } from "./Tray.tsx";
-import type { Selection } from "./types.ts";
+import { KEY_MOD, type Selection } from "./types.ts";
 import type { View } from "./view.ts";
 import "./carousel.css";
 
@@ -229,11 +229,11 @@ export function DesktopCarousel(props: {
               Grande
             </button>
             <span className="dw-zoom">
-              <button type="button" className="dk-icon-btn" aria-label="Alejar" title="Alejar (Ctrl y −)" onClick={() => canvasRef.current?.zoomBy(1 / 1.25)}>
+              <button type="button" className="dk-icon-btn" aria-label="Alejar" title={`Alejar (${KEY_MOD} y −)`} onClick={() => canvasRef.current?.zoomBy(1 / 1.25)}>
                 −
               </button>
               <output aria-label="Escala del lienzo">{Math.round(shown.scale * 100)} %</output>
-              <button type="button" className="dk-icon-btn" aria-label="Acercar" title="Acercar (Ctrl y +)" onClick={() => canvasRef.current?.zoomBy(1.25)}>
+              <button type="button" className="dk-icon-btn" aria-label="Acercar" title={`Acercar (${KEY_MOD} y +)`} onClick={() => canvasRef.current?.zoomBy(1.25)}>
                 +
               </button>
             </span>
