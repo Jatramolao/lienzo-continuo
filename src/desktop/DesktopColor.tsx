@@ -300,14 +300,7 @@ export function DesktopColor({
   );
 
   return (
-    <div
-      className="dc"
-      // Un clic de mouse no deja el foco en el botón: si no, la barra espaciadora volvería a apretarlo
-      // en vez de mostrar el original. Con teclado el foco se queda donde estaba.
-      onClickCapture={(e) => {
-        if (e.detail > 0 && e.target instanceof Element) e.target.closest("button")?.blur();
-      }}
-    >
+    <div className="dc">
       {bitmap ? (
         <main className="dc-work">
           {all ? (

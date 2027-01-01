@@ -96,6 +96,10 @@ export function App() {
     setPhotos(next.photos);
     setLayers(next.layers);
   };
+  // Al girar una tablet se puede pasar a la interfaz de teléfono: la ventana no debe reaparecer al volver.
+  useEffect(() => {
+    if (phone) setExporting(false);
+  }, [phone]);
   /** Foto elegida en el panel Fotos, a la espera de que se toque su nuevo lugar. */
   const [picked, setPicked] = useState<Slot | null>(null);
   /** Celda que pidió abrir el selector de archivos. */
@@ -468,7 +472,7 @@ export function App() {
         onAddPhotos={() => pickFiles()}
         message={message}
         onDismiss={importing ? undefined : () => setMessage("")}
-        onFiles={(files) => void addFiles(files)}
+        onFiles={exporting ? undefined : (files) => void addFiles(files)}
         action={
           step === "color" ? (
             <button type="button" className="dk-btn dk-btn-primary" disabled={!usedIds.length} onClick={() => goTo("carousel")}>
@@ -478,8 +482,8 @@ export function App() {
             <button
               type="button"
               className="dk-btn dk-btn-primary"
-              disabled={!hasContent}
-              title={hasContent ? undefined : "Añade al menos una foto"}
+              disabled={!hasContent || importing}
+              title={importing ? "Espera a que se abran todas las fotos" : hasContent ? undefined : "Añade al menos una foto"}
               onClick={() => setExporting(true)}
             >
               Exportar {slideCount} JPG

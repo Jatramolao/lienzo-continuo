@@ -70,6 +70,7 @@ export function CellNode({
     <Group x={rect.x} y={rect.y}>
       <Group clipFunc={trace}>
         <KRect
+          name={photo ? undefined : "empty"}
           width={rect.width}
           height={rect.height}
           fill={CANVAS.empty}

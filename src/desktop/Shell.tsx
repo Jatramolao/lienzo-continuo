@@ -16,7 +16,8 @@ export function Shell(props: {
   message: string;
   /** Sin él, el aviso es de algo en curso y se va solo. */
   onDismiss?: () => void;
-  onFiles: (files: FileList) => void;
+  /** Sin él, soltar archivos no hace nada (hay una ventana abierta), pero tampoco los abre el navegador. */
+  onFiles?: (files: FileList) => void;
   children: ReactNode;
 }) {
   const { step, onStep } = props;
@@ -29,15 +30,14 @@ export function Shell(props: {
     const onOver = (e: DragEvent) => {
       if (!hasFiles(e)) return;
       // Las zonas con destino propio (lienzo, bandeja) ya lo marcaron.
-      if (!e.defaultPrevented) setOver(true);
-      else setOver(false);
+      setOver(!e.defaultPrevented && !!onFiles.current);
       e.preventDefault();
     };
     const onLeave = (e: DragEvent) => !e.relatedTarget && setOver(false);
     const clear = () => setOver(false);
     const onDrop = (e: DragEvent) => {
       if (!hasFiles(e)) return;
-      if (!e.defaultPrevented && e.dataTransfer!.files.length) onFiles.current(e.dataTransfer!.files);
+      if (!e.defaultPrevented && e.dataTransfer!.files.length) onFiles.current?.(e.dataTransfer!.files);
       e.preventDefault();
     };
     window.addEventListener("dragover", onOver);
@@ -53,7 +53,15 @@ export function Shell(props: {
   }, []);
 
   return (
-    <div className="dk">
+    <div
+      className="dk"
+      // Un clic de mouse no deja el foco en el botón: si no, la barra espaciadora volvería a apretarlo
+      // en vez de mover el lienzo o mostrar el original. Con teclado el foco se queda donde estaba.
+      onClickCapture={(e) => {
+        const button = e.detail > 0 && e.target instanceof Element ? e.target.closest<HTMLElement>("button, [role=button]") : null;
+        if (button && !button.closest("dialog")) button.blur();
+      }}
+    >
       <header className="sh-top">
         <Wordmark />
         <nav className="sh-steps" aria-label="Pasos">

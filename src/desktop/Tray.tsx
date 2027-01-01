@@ -165,26 +165,45 @@ export function Tray({ board, cellSlides, selection, onSelect, onFiles, open, on
     if (moving && cellCount && !sameSlot(moving, slot)) cls.push(canGo(moving, slot) ? "is-target" : "is-off");
     if (sameSlot(dragged, slot)) cls.push("is-dragged");
     if (over === key) cls.push("is-over");
+    const common = {
+      className: cls.join(" "),
+      "data-slot": key,
+      "aria-pressed": sameSlot(active, slot),
+      "aria-label": label,
+      title: label,
+      onClick: () => click(slot),
+    };
+    const number = num !== undefined && <span className="dk-tile-num">{num}</span>;
+    if (!imageId) {
+      return (
+        <button key={key} type="button" {...common}>
+          <span aria-hidden="true">+</span>
+          {number}
+        </button>
+      );
+    }
+    // No es un <button>: Firefox no deja arrastrarlos.
     return (
-      <button
+      <div
         key={key}
-        type="button"
-        className={cls.join(" ")}
-        data-slot={key}
-        aria-pressed={sameSlot(active, slot)}
-        aria-label={label}
-        title={label}
-        draggable={!!imageId}
+        role="button"
+        tabIndex={0}
+        {...common}
+        draggable
+        onKeyDown={(e) => {
+          if (e.key !== "Enter" && e.key !== " ") return;
+          e.preventDefault();
+          if (!e.repeat) click(slot);
+        }}
         onDragStart={(e) => {
           e.dataTransfer.setData(SLOT_MIME, JSON.stringify(slot));
           e.dataTransfer.effectAllowed = "move";
           setDragged(slot);
         }}
-        onClick={() => click(slot)}
       >
-        {imageId ? <PhotoThumb imageId={imageId} colored={colored} className="dk-tile-img" /> : <span aria-hidden="true">+</span>}
-        {num !== undefined && <span className="dk-tile-num">{num}</span>}
-      </button>
+        <PhotoThumb imageId={imageId} colored={colored} className="dk-tile-img" />
+        {number}
+      </div>
     );
   };
 
@@ -219,11 +238,11 @@ export function Tray({ board, cellSlides, selection, onSelect, onFiles, open, on
           <button
             type="button"
             className="dk-btn tray-fill"
-            onClick={() => {
+            onClick={(e) => {
               board.onDistribute();
               if (board.picked) board.onPicked(null);
-              // Este botón desaparece al terminar: el foco no debe perderse con él.
-              toggleRef.current?.focus();
+              // Este botón desaparece al terminar: con teclado, el foco no debe perderse con él.
+              if (e.detail === 0) toggleRef.current?.focus();
             }}
           >
             {cellCount ? "Llenar los espacios vacíos" : "Repartir en las diapositivas"}

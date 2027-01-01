@@ -23,7 +23,7 @@ export interface CanvasHandle {
 const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 const coarse = () => window.matchMedia("(pointer: coarse)").matches;
 /** Elementos que usan la barra espaciadora por su cuenta. */
-const usesSpace = (t: EventTarget | null) => t instanceof HTMLElement && t.closest("button, a, input, select, textarea") !== null;
+const usesSpace = (t: EventTarget | null) => t instanceof HTMLElement && t.closest("button, [role=button], a, input, select, textarea") !== null;
 
 export function Canvas(props: {
   ref: Ref<CanvasHandle>;
@@ -170,14 +170,25 @@ export function Canvas(props: {
     return i >= 0 ? i : null;
   };
 
-  const startPan = (x: number, y: number) => {
-    if (!over.x && !over.y) return;
+  const endPan = useRef<(() => void) | null>(null);
+  /** Dónde y cómo empezó el último toque o clic. */
+  const press = useRef<{ x: number; y: number; button: number; single: boolean; selection: Selection }>({ x: 0, y: 0, button: 0, single: true, selection: null });
+  // Dos dedos sobre el lienzo; el resto del gesto está más abajo.
+  const pinch = useRef<{ dist: number; mid: Point; photo: { cell: number; zoom: number } | null } | null>(null);
+  const startPan = ({ clientX: x, clientY: y, pointerId }: { clientX: number; clientY: number; pointerId: number }) => {
+    if ((!over.x && !over.y) || pinch.current) return;
+    endPan.current?.();
     cancelAnimationFrame(anim.current);
     const from = pan.current;
     const el = boxRef.current!;
     el.classList.add("is-panning");
-    const move = (e: PointerEvent) => applyPanRef.current({ x: from.x + e.clientX - x, y: from.y + e.clientY - y });
-    const end = () => {
+    // Solo el puntero que empezó: un segundo dedo es un pellizco, no otro arrastre.
+    const move = (e: PointerEvent) => {
+      if (e.pointerId === pointerId) applyPanRef.current({ x: from.x + e.clientX - x, y: from.y + e.clientY - y });
+    };
+    const end = (e?: PointerEvent) => {
+      if (e && e.pointerId !== pointerId) return;
+      endPan.current = null;
       el.classList.remove("is-panning");
       window.removeEventListener("pointermove", move);
       window.removeEventListener("pointerup", end);
@@ -186,7 +197,9 @@ export function Canvas(props: {
     window.addEventListener("pointermove", move);
     window.addEventListener("pointerup", end);
     window.addEventListener("pointercancel", end);
+    endPan.current = () => end();
   };
+  useEffect(() => () => endPan.current?.(), []);
   // Los oyentes de ventana y de rueda duran más que un dibujo: leen siempre la versión vigente.
   const applyPanRef = useRef(applyPan);
   applyPanRef.current = applyPan;
@@ -239,17 +252,24 @@ export function Canvas(props: {
   }, []);
 
   // Dos dedos: mueven y acercan (la foto elegida si empiezan sobre ella; si no, el lienzo).
-  const pinch = useRef<{ dist: number; mid: Point; photo: { cell: number; zoom: number } | null } | null>(null);
+  /** Fotos que dejaron de poder arrastrarse mientras dura el gesto. */
+  const frozen = useRef<Konva.Node[]>([]);
   const between = (t: TouchList) => ({
     dist: Math.hypot(t[0]!.clientX - t[1]!.clientX, t[0]!.clientY - t[1]!.clientY),
     mid: { x: (t[0]!.clientX + t[1]!.clientX) / 2, y: (t[0]!.clientY + t[1]!.clientY) / 2 },
   });
   const onTouchStart = (e: TouchEvent) => {
     if (e.touches.length !== 2) return;
-    // El primer dedo pudo empezar a arrastrar una foto.
-    stageRef.current?.find((n: Konva.Node) => n.isDragging()).forEach((n) => n.stopDrag());
+    endPan.current?.();
+    press.current.single = false;
+    // El primer dedo ya tocó una foto: Konva la arrastraría en cuanto se moviera. Sin `draggable`
+    // suelta también la que está por empezar.
+    frozen.current = stageRef.current?.find((n: Konva.Node) => n.draggable()) ?? [];
+    frozen.current.forEach((n) => n.draggable(false));
     const g = between(e.touches);
-    const cell = selection?.kind === "cell" && cellAt(g.mid.x, g.mid.y) === selection.index ? selection.index : null;
+    // El primer dedo ya eligió la foto que tocó: cuenta la que estaba elegida antes del gesto.
+    const was = press.current.selection;
+    const cell = was?.kind === "cell" && cellAt(g.mid.x, g.mid.y) === was.index ? was.index : null;
     pinch.current = { ...g, photo: cell !== null && photos[cell] ? { cell, zoom: photos[cell].zoom } : null };
   };
   const onTouchMove = (e: TouchEvent) => {
@@ -268,6 +288,13 @@ export function Canvas(props: {
     } else pinch.current = { ...from, mid: g.mid };
   };
 
+  const onTouchEnd = (e: TouchEvent) => {
+    if (e.touches.length >= 2) return;
+    pinch.current = null;
+    frozen.current.forEach((n) => n.draggable(true));
+    frozen.current = [];
+  };
+
   const onMouseMove = (e: MouseEvent) => {
     if (placing) setTarget(cellAt(e.clientX, e.clientY));
   };
@@ -279,18 +306,18 @@ export function Canvas(props: {
   const onDragOver = (e: DragEvent) => {
     const files = e.dataTransfer.types.includes("Files");
     if (!files && !e.dataTransfer.types.includes(SLOT_MIME)) return;
+    // Sin frenar la propagación: la ventana necesita verlo para quitar su propio aviso.
     e.preventDefault();
-    e.stopPropagation();
     e.dataTransfer.dropEffect = files ? "copy" : "move";
     setFileOver(files);
     setTarget(cellAt(e.clientX, e.clientY));
   };
-  const endDrag = () => {
+  const endDrop = () => {
     setTarget(null);
     setFileOver(false);
   };
   const onDrop = (e: DragEvent) => {
-    endDrag();
+    endDrop();
     const cell = cellAt(e.clientX, e.clientY);
     const from = readSlot(e.dataTransfer);
     if (!from && !e.dataTransfer.files.length) return;
@@ -311,6 +338,15 @@ export function Canvas(props: {
     if (i !== null) props.onPlace(i);
   };
 
+  /** Abre el selector solo con un clic de verdad: Konva avisa igual tras arrastrar, pellizcar o usar el botón derecho. */
+  const openCell = (i: number) => {
+    const from = press.current;
+    const at = stageRef.current?.getPointerPosition();
+    const r = boxRef.current!.getBoundingClientRect();
+    if (!from.single || from.button !== 0 || (at && Math.hypot(at.x + r.left - from.x, at.y + r.top - from.y) > 5)) return;
+    props.onOpenCell(i);
+  };
+
   const px = 1 / scale;
   const far = 40000;
   const cursor = placing ? "is-placing" : space && (over.x || over.y) ? "is-space" : over.x || over.y ? "is-pannable" : "";
@@ -322,9 +358,10 @@ export function Canvas(props: {
       role="group"
       aria-label={`Lienzo: ${slideCount} ${slideCount === 1 ? "diapositiva" : "diapositivas"}`}
       onPointerDownCapture={(e) => {
+        if (e.isPrimary) press.current = { x: e.clientX, y: e.clientY, button: e.button, single: true, selection };
         if (!space && e.button !== 1) return;
         e.preventDefault();
-        startPan(e.clientX, e.clientY);
+        startPan(e);
       }}
       // El botón del medio desplaza: Konva no debe enterarse, o elegiría la foto de abajo.
       onMouseDownCapture={(e) => e.button === 1 && (e.preventDefault(), e.stopPropagation())}
@@ -332,9 +369,10 @@ export function Canvas(props: {
       onMouseLeave={() => placing && setTarget(null)}
       onTouchStart={onTouchStart}
       onTouchMove={onTouchMove}
-      onTouchEnd={(e) => e.touches.length < 2 && (pinch.current = null)}
+      onTouchEnd={onTouchEnd}
+      onTouchCancel={onTouchEnd}
       onDragOver={onDragOver}
-      onDragLeave={(e) => !(e.relatedTarget instanceof Node && e.currentTarget.contains(e.relatedTarget)) && endDrag()}
+      onDragLeave={(e) => !(e.relatedTarget instanceof Node && e.currentTarget.contains(e.relatedTarget)) && endDrop()}
       onDrop={onDrop}
     >
       {ready && (
@@ -347,9 +385,10 @@ export function Canvas(props: {
           listening={!space}
           onPointerDown={(e) => {
             const t = e.target;
-            if (t !== t.getStage() && t.name() !== "paper") return;
+            if (t !== t.getStage() && t.name() !== "paper" && t.name() !== "empty") return;
+            if (e.evt.button !== 0) return;
             if (!placing) props.onSelection(null);
-            startPan(e.evt.clientX, e.evt.clientY);
+            startPan(e.evt);
           }}
         >
           <KLayer>
@@ -365,7 +404,7 @@ export function Canvas(props: {
                 selectColor={AMBER}
                 viewScale={scale}
                 onSelect={() => (placing || photos[i]) && choose({ kind: "cell", index: i })}
-                onOpenEmpty={placing ? undefined : () => props.onOpenCell(i)}
+                onOpenEmpty={placing ? undefined : () => openCell(i)}
                 onPhotoChange={(patch) => props.onPatchPhoto(i, patch)}
               />
             ))}
