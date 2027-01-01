@@ -38,6 +38,7 @@ npm run build    # comprueba tipos y genera dist/
 | `src/ui.tsx` | Piezas de interfaz: marca, borde de película, selector de formato y de plantillas. |
 | `src/phone/` | Interfaz de teléfono (V2): Color, Carrusel, íconos y animaciones. |
 | `src/styles.css` | Estilo "mesa de luz": tokens de color claro/oscuro, tira de película y diseño adaptable. |
+| `privacidad.html` | Política de privacidad: página aparte y sin JavaScript, con `src/privacidad.css`. |
 
 Para añadir una plantilla, agrega un objeto a `TEMPLATES` en `src/templates.ts`. Las pruebas comprueban automáticamente que cubra el lienzo sin huecos ni solapes.
 

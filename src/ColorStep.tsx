@@ -116,6 +116,7 @@ export function ColorStep({
             <button type="button" className="btn btn-primary" onClick={onAddPhotos}>
               Subir fotos
             </button>
+            <a className="context-hint privacy-link" href="/privacidad.html">Tus fotos no salen de tu dispositivo · Privacidad</a>
           </div>
         )}
       </main>

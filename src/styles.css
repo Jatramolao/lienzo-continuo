@@ -2355,3 +2355,13 @@ input[type="range"]:focus-visible {
     transform: translateX(100%);
   }
 }
+
+/* Enlace a la política de privacidad (pantalla vacía de Color) */
+.privacy-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
