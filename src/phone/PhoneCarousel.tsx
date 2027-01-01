@@ -511,7 +511,7 @@ export function PhoneCarousel(props: {
                 </p>
               </>
             )}
-            {tab === "photos" && <PhotoBoard variant="phone" {...props.board} onMove={moveAndShow} />}
+            {tab === "photos" && <PhotoBoard {...props.board} onMove={moveAndShow} />}
             {tab === "adjust" && (
               <div className="ph-form">
                 <div className="ph-row">

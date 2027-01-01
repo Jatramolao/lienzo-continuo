@@ -1,27 +1,9 @@
-// Piezas de interfaz sin estado propio: marca, bordes de película, selector de plantillas,
+// Piezas de interfaz sin estado propio: marca, selector de plantillas,
 // controles de formato y número de diapositivas. Todo el estado vive en App.
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState } from "react";
 import { PRESETS, type PresetId } from "./geometry.ts";
 import { TEMPLATES, templateCells, type Template } from "./templates.ts";
-
-/**
- * Teléfono en horizontal: poco alto. Aquí la página no se desplaza y el lienzo y las herramientas
- * van lado a lado. Debe coincidir con la consulta de medios homónima de styles.css.
- */
-const COMPACT_LANDSCAPE = "(orientation: landscape) and (max-height: 540px)";
-
-export function useCompactLandscape(): boolean {
-  const [matches, setMatches] = useState(() => window.matchMedia(COMPACT_LANDSCAPE).matches);
-  useEffect(() => {
-    const mq = window.matchMedia(COMPACT_LANDSCAPE);
-    const onChange = () => setMatches(mq.matches);
-    mq.addEventListener("change", onChange);
-    onChange();
-    return () => mq.removeEventListener("change", onChange);
-  }, []);
-  return matches;
-}
 
 /** Nombre de la app, con un corte de diapositiva que atraviesa la palabra: la marca hace lo que hace la herramienta. */
 export function Wordmark() {
@@ -36,59 +18,6 @@ export function Wordmark() {
         画布
       </span>
     </h1>
-  );
-}
-
-/**
- * Rótulos del borde de la película, alineados con el lienzo: número de fotograma en el centro
- * de cada diapositiva y, como en un negativo real, el número con "A" en cada línea entre fotogramas.
- */
-export function FilmEdge({
-  side,
-  preset,
-  slideCount,
-  canvasWidth,
-  canvasHeight,
-  slideWidthPx,
-}: {
-  side: "top" | "bottom";
-  preset: PresetId;
-  slideCount: number;
-  canvasWidth: number;
-  canvasHeight: number;
-  /** Ancho en pantalla de cada diapositiva: con carruseles largos se omiten rótulos que no caben. */
-  slideWidthPx: number;
-}) {
-  const p = PRESETS[preset];
-  const showSeams = slideWidthPx >= 72;
-  const showFrames = slideWidthPx >= 24;
-  if (side === "bottom") {
-    return (
-      <div className="edge edge-bottom" aria-hidden="true">
-        <span className="edge-code edge-start">
-          {p.ratio} · {p.width}×{p.height}
-        </span>
-        <span className="edge-code edge-end">
-          lienzo {canvasWidth}×{canvasHeight}
-        </span>
-      </div>
-    );
-  }
-  return (
-    <div className="edge edge-top" aria-hidden="true">
-      {showFrames &&
-        Array.from({ length: slideCount }, (_, i) => (
-          <span key={`f${i}`} className="edge-frame" style={{ left: `${((i + 0.5) / slideCount) * 100}%` }}>
-            {i + 1}
-          </span>
-        ))}
-      {showSeams &&
-        Array.from({ length: slideCount - 1 }, (_, k) => (
-        <span key={`s${k}`} className="edge-seam" style={{ left: `${((k + 1) / slideCount) * 100}%` }}>
-          ▸{k + 1}A
-        </span>
-      ))}
-    </div>
   );
 }
 
@@ -142,7 +71,7 @@ export function Stepper({
 const THUMB_MAX_SLIDES = 4;
 const THUMB_GAP = 60;
 
-function Thumb({ template, preset, slideCount }: { template: Template | undefined; preset: PresetId; slideCount: number }) {
+export function TemplateThumb({ template, preset, slideCount }: { template: Template | undefined; preset: PresetId; slideCount: number }) {
   const n = Math.min(slideCount, THUMB_MAX_SLIDES);
   const { width: w, height: h } = PRESETS[preset];
   const W = w * n;
@@ -205,7 +134,7 @@ export function TemplatePicker({
           title={o.description}
           onClick={() => onChange(o.id)}
         >
-          <Thumb template={o.template} preset={preset} slideCount={slideCount} />
+          <TemplateThumb template={o.template} preset={preset} slideCount={slideCount} />
           <span className="template-name">{o.name}</span>
         </button>
       ))}
@@ -240,45 +169,6 @@ export function Slider({
 }
 
 /**
- * Selector de Looks de color: "Original" y los Looks curados. Las miniaturas muestran la primera
- * foto del carrusel con cada Look; mientras no hay foto, solo el nombre.
- */
-export function LookPicker({
-  looks,
-  value,
-  thumbs,
-  onChange,
-}: {
-  looks: { id: string; name: string; desc: string }[];
-  value: string | null;
-  thumbs: Record<string, string>;
-  onChange: (id: string | null) => void;
-}) {
-  const options = [{ id: "", name: "Original", desc: "Las fotos tal como las subiste." }, ...looks];
-  return (
-    <div className="templates looks" role="group" aria-label="Look de color">
-      {options.map((o) => (
-        <button
-          key={o.id || "original"}
-          type="button"
-          className="template look"
-          aria-pressed={(value ?? "") === o.id}
-          title={o.desc}
-          onClick={() => onChange(o.id || null)}
-        >
-          <span className="look-media">{thumbs[o.id] && <img src={thumbs[o.id]} alt="" />}</span>
-          <span className="template-name">{o.name}</span>
-        </button>
-      ))}
-    </div>
-  );
-}
-
-/**
- * Teléfono en vertical: la app cambia a la interfaz de una mano (modo oscuro, barra abajo).
- * Debe coincidir con la consulta de medios homónima de styles.css.
- */
-/**
  * Teléfono: en vertical por ancho; en horizontal, pantalla baja y táctil. Así, al girar el teléfono
  * se mantiene la interfaz V2 (y lo que se estaba haciendo) en vez de saltar a la de escritorio.
  */
@@ -295,41 +185,4 @@ export function useIsPhone(): boolean {
     return () => mq.removeEventListener("change", onChange);
   }, []);
   return matches;
-}
-
-/**
- * Sección plegable del panel lateral de escritorio. El encabezado muestra un resumen del valor
- * actual para que, cerrada, se sepa qué tiene sin abrirla.
- */
-export function Fold({
-  id,
-  title,
-  summary,
-  open,
-  onToggle,
-  children,
-}: {
-  id: string;
-  title: string;
-  summary?: string;
-  open: boolean;
-  onToggle: () => void;
-  children: ReactNode;
-}) {
-  return (
-    <section className={`group fold${open ? " is-open" : ""}`}>
-      <h2 className="fold-head">
-        <button type="button" className="fold-button" aria-expanded={open} aria-controls={`fold-${id}`} onClick={onToggle}>
-          <span className="fold-title">{title}</span>
-          {summary && <span className="fold-summary">{summary}</span>}
-          <span className="fold-chevron" aria-hidden="true" />
-        </button>
-      </h2>
-      {open && (
-        <div className="fold-body" id={`fold-${id}`}>
-          {children}
-        </div>
-      )}
-    </section>
-  );
 }

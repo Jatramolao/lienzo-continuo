@@ -1,0 +1,236 @@
+/* ---- Exportar --------------------------------------------------------------
+   Las diapositivas van pegadas, como se ven al deslizar, y mandan en el tamaño del diálogo: su ancho
+   sale de lo que cabe a lo alto y a lo ancho, y el diálogo se ajusta a la tira. Todo se sabe antes
+   de que existan las imágenes, así que nada salta cuando llegan. */
+
+.dk-export {
+  --pad: 28px;
+  --max: min(1080px, 92vw);
+  --inner: calc(var(--max) - 2 * var(--pad) - 2px);
+  /* Lo que ocupa todo lo demás: título, nombres, botones y pie */
+  --rest: 284px;
+  --h: clamp(150px, 90dvh - var(--rest) - var(--warnings) * 26px, 600px);
+  --w: min(var(--h) * var(--ratio), max(var(--inner) / var(--fit), var(--min-w)));
+
+  width: clamp(min(600px, 92vw), var(--count) * var(--w) + 2 * var(--pad) + 2px, var(--max));
+  max-width: none;
+  max-height: 90dvh;
+  margin: auto;
+  padding: 0;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--dk-line-strong);
+  border-radius: 0;
+  background: var(--dk-panel);
+  color: var(--dk-ink);
+}
+.dk-export:focus {
+  outline: none;
+}
+.dk-export::backdrop {
+  background: rgba(0, 0, 0, 0.78);
+}
+
+.dk-export-box {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  padding: 24px var(--pad);
+}
+
+.dk-export-head {
+  position: relative;
+  padding-right: 48px;
+}
+.dk-export-head h2 {
+  margin: 0;
+  font: 700 22px/1.2 var(--sans);
+}
+.dk-export-head p {
+  margin: 6px 0 0;
+  color: var(--dk-muted);
+  font: 400 12.5px/1.4 var(--mono);
+}
+.dk-export-close {
+  position: absolute;
+  top: -4px;
+  right: -8px;
+}
+
+/* ---- La tira */
+
+.dk-export-strip {
+  display: flex;
+  margin-top: 12px;
+  padding: 10px 0 8px; /* aire para que la línea de corte sobresalga */
+  overflow: auto hidden;
+  overscroll-behavior-x: contain;
+}
+.dk-export-slide {
+  position: relative;
+  flex: 0 0 auto;
+  width: var(--w);
+  margin: 0;
+}
+.dk-export-frame {
+  aspect-ratio: var(--ratio);
+  background: var(--dk-raise);
+}
+.dk-export-frame img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.dk-export-slide figcaption {
+  overflow: hidden;
+  margin-top: 12px;
+  color: var(--dk-muted);
+  font: 400 12px/1.4 var(--mono);
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* El corte entre una diapositiva y la siguiente */
+.dk-export-slide + .dk-export-slide::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  top: -8px;
+  bottom: 20px;
+  left: -1px;
+  width: 2px;
+  /* Los huecos van oscuros: sobre una separación blanca el ámbar solo no se distingue. */
+  background: repeating-linear-gradient(var(--dk-amber) 0 6px, rgba(0, 0, 0, 0.6) 6px 11px);
+  pointer-events: none;
+}
+
+/* ---- Avisos, botones y pie */
+
+.dk-export-foot {
+  display: grid;
+  gap: 16px;
+  margin-top: 14px;
+}
+.dk-export-warnings {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.dk-export-warnings .dk-link {
+  font-weight: 600;
+}
+.dk-export-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.dk-export-actions .dk-btn {
+  min-height: 42px;
+  padding: 0 20px;
+}
+.dk-export-actions .dk-btn[aria-disabled="true"] {
+  opacity: 0.4;
+  cursor: progress;
+}
+.dk-export-status {
+  display: flex;
+  flex: 1 1 160px;
+  align-items: center;
+  gap: 8px;
+  min-height: 20px;
+  margin-left: 8px;
+  color: var(--dk-muted);
+  font-size: 13.5px;
+}
+.dk-export-status[data-kind="done"] {
+  color: var(--dk-ink);
+}
+.dk-export-status[data-kind="error"] {
+  color: var(--dk-danger);
+}
+.dk-export-check {
+  flex: 0 0 auto;
+  color: var(--dk-amber);
+}
+
+/* ---- Una sola diapositiva: la imagen a la izquierda y lo demás a su lado */
+
+@media (min-width: 700px) {
+  .dk-export[data-single] {
+    --side: 300px;
+    --gap: 32px;
+    --h: clamp(150px, 90dvh - 110px, 520px);
+    --w: min(var(--h) * var(--ratio), var(--inner) - var(--side) - var(--gap));
+    width: calc(var(--w) + var(--gap) + var(--side) + 2 * var(--pad) + 2px);
+  }
+  .dk-export[data-single] .dk-export-box {
+    grid-template: auto 1fr / var(--w) minmax(0, 1fr);
+    column-gap: var(--gap);
+    padding: var(--pad);
+  }
+  .dk-export[data-single] .dk-export-strip {
+    grid-row: 1 / 3;
+    margin: 0;
+    padding: 0;
+  }
+  .dk-export[data-single] .dk-export-head,
+  .dk-export[data-single] .dk-export-foot {
+    grid-column: 2;
+  }
+  .dk-export[data-single] .dk-export-foot {
+    align-self: end;
+    margin-top: 20px;
+    margin-bottom: 29px; /* termina donde termina la imagen, no su nombre */
+  }
+  .dk-export[data-single] .dk-export-actions {
+    display: grid;
+  }
+  .dk-export[data-single] .dk-export-status {
+    order: -1;
+    margin: 0;
+  }
+}
+
+/* ---- Movimiento y táctil */
+
+@media (prefers-reduced-motion: no-preference) {
+  .dk-export-slide[data-state="loading"] .dk-export-frame {
+    animation: dk-export-wait 1.4s ease-in-out infinite alternate;
+  }
+  .dk-export-frame img {
+    animation: dk-export-in 180ms ease-out;
+  }
+  .dk-export-check path {
+    stroke-dasharray: 24;
+    animation: dk-export-draw 320ms ease-out both;
+  }
+}
+@keyframes dk-export-wait {
+  to {
+    background: var(--dk-raise-2);
+  }
+}
+@keyframes dk-export-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes dk-export-draw {
+  from {
+    stroke-dashoffset: 24;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@media (pointer: coarse) {
+  .dk-export-actions .dk-btn {
+    min-height: 46px;
+  }
+  .dk-export-warnings .dk-link {
+    padding-block: 10px;
+  }
+}

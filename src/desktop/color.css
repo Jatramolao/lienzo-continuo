@@ -1,0 +1,458 @@
+/* ---- Escritorio · paso Color -----------------------------------------------
+   Área de la foto (flexible) y panel de Looks y ajustes. Los tokens --dk-* vienen de desktop.css. */
+
+.dc {
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr) var(--dk-panel-w);
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.dc-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ---- Foto */
+
+.dc-work {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  padding: var(--dk-pad) var(--dk-pad) 0;
+}
+
+.dc-stage {
+  position: relative;
+  display: grid;
+  flex: 1 1 0;
+  place-items: center;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.dc-photo {
+  position: relative;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.dc-photo.is-comparable {
+  touch-action: none;
+}
+
+.dc-photo-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.dc-badge {
+  position: absolute;
+  top: 0;
+  left: 0;
+  padding: 7px 10px;
+  background: rgba(0, 0, 0, 0.8);
+  color: #ffffff;
+  font: 500 12px/1.2 var(--mono);
+  pointer-events: none;
+}
+
+/* ---- Todas las fotos */
+
+.dc-all {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  overflow: hidden auto;
+}
+
+/* Con márgenes automáticos queda centrado si cabe, y si no, el comienzo sigue al alcance. */
+.dc-all-rows {
+  display: flex;
+  flex-direction: column;
+  margin: auto;
+}
+
+.dc-all-row {
+  display: flex;
+  justify-content: center;
+}
+
+.dc-cell {
+  position: relative;
+  flex: 0 0 auto;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: var(--dk-raise);
+  cursor: zoom-in;
+}
+.dc-cell-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.dc-cell::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 2px solid transparent;
+  pointer-events: none;
+}
+.dc-cell:hover::after {
+  border-color: var(--dk-ink);
+}
+.dc-cell:focus-visible {
+  outline-offset: -2px;
+}
+
+/* ---- Barra y tira */
+
+.dc-bar {
+  display: grid;
+  flex: 0 0 auto;
+  grid-template-columns: minmax(max-content, 1fr) minmax(0, auto) minmax(max-content, 1fr);
+  align-items: center;
+  gap: 16px;
+  min-height: 48px;
+}
+
+.dc-count,
+.dc-hint {
+  margin: 0;
+  color: var(--dk-muted);
+  font: 400 12px/1.3 var(--mono);
+  white-space: nowrap;
+}
+.dc-hint {
+  overflow: hidden;
+  font: 400 13px/1.3 var(--sans);
+  text-overflow: ellipsis;
+}
+.dc-view {
+  justify-self: end;
+}
+.dc-if-touch {
+  display: none;
+}
+
+.dc-strip {
+  display: flex;
+  flex: 0 0 auto;
+  gap: 6px;
+  margin-inline: calc(var(--dk-pad) * -1);
+  padding: 4px var(--dk-pad) var(--dk-pad);
+  overflow: auto hidden;
+}
+
+/* Segmentado: el mismo para Una / Todas y para el grano. */
+.dc-seg {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  padding: 2px;
+  border: 1px solid var(--dk-line-strong);
+}
+.dc-seg button {
+  min-height: 26px;
+  padding: 0 4px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--dk-muted);
+  font: 500 12.5px/1 var(--sans);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+.dc-seg.dc-view button {
+  padding-inline: 14px;
+}
+.dc-seg button:hover:not(:disabled) {
+  color: var(--dk-ink);
+}
+.dc-seg button[aria-pressed="true"] {
+  background: var(--dk-ink);
+  color: #000000;
+}
+.dc-seg button[aria-pressed="true"]:hover:not(:disabled) {
+  color: #000000;
+}
+
+/* ---- Sin fotos */
+
+.dc-empty {
+  padding: var(--dk-pad);
+}
+.dc-empty-box {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 0;
+  padding: 24px;
+  overflow: auto;
+  border: 1px dashed var(--dk-line-strong);
+  text-align: center;
+}
+.dc-empty-title {
+  max-width: 9em;
+  margin: 0;
+  font: 700 clamp(36px, 5vw, 96px) / 1.02 var(--sans);
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+.dc-empty-text {
+  max-width: 46ch;
+  margin: clamp(14px, 1.6vw, 26px) 0 clamp(22px, 2.4vw, 38px);
+  color: var(--dk-muted);
+  font-size: clamp(15px, 1.15vw, 19px);
+  line-height: 1.5;
+  text-wrap: balance;
+}
+.dk .dc-empty-btn {
+  min-height: 48px;
+  padding-inline: 28px;
+  font-size: 15px;
+}
+.dk .dc-empty-privacy {
+  margin-top: 20px;
+}
+
+/* ---- Panel
+   Las miniaturas absorben el alto que sobra, entre un mínimo y 4:5: así Looks y ajustes se ven juntos
+   en casi cualquier ventana y solo se desplaza cuando ni el mínimo cabe. */
+
+.dc-panel {
+  --look-w: calc((var(--dk-panel-w) - var(--dk-pad) * 2 - 11px) / 2);
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: var(--dk-pad) var(--dk-pad) 12px;
+  overflow: hidden auto;
+  border-left: 1px solid var(--dk-line);
+  background: var(--dk-panel);
+}
+.dc-panel > * {
+  flex: 0 0 auto;
+}
+
+.dc-panel > .dc-looks {
+  display: grid;
+  flex: 0 1 auto;
+  grid-template-rows: repeat(4, minmax(50px, calc(var(--look-w) * 1.25)) auto);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 10px;
+  /* Lo mínimo con nombres de una línea; sin esto la grilla no cede alto. */
+  min-height: 322px;
+  margin-top: 12px;
+}
+
+/* Miniatura y nombre comparten fila con el Look de al lado: alineados aunque un nombre ocupe dos líneas. */
+.dc-look {
+  display: grid;
+  grid-row: span 2;
+  grid-template-rows: subgrid;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--dk-muted);
+  font: 400 13px/1.25 var(--sans);
+  text-align: left;
+  cursor: pointer;
+}
+.dc-look-media {
+  position: relative;
+  display: block;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--dk-raise);
+}
+.dc-look-media img {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  /* Cuando la miniatura es baja, que quede la cara y no la cintura. */
+  object-position: 50% 28%;
+}
+.dc-look-media::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 2px solid transparent;
+}
+.dc-look-name {
+  padding: 5px 0 9px;
+}
+.dc-look:hover {
+  color: var(--dk-ink);
+}
+.dc-look:hover .dc-look-media::after {
+  border-color: var(--dk-line-strong);
+}
+.dc-look[aria-pressed="true"] {
+  color: var(--dk-ink);
+  font-weight: 600;
+}
+.dc-look[aria-pressed="true"] .dc-look-media::after {
+  border-color: var(--dk-amber);
+}
+
+/* ---- Ajustes */
+
+.dc-adjust {
+  display: grid;
+  gap: 4px 24px;
+  min-width: 0;
+  margin: 5px 0 0;
+  padding: 14px 0 16px;
+  border: 0;
+  border-top: 1px solid var(--dk-line);
+}
+/* A la derecha del título, para que el panel no salte al elegir un Look ni al mover un ajuste. */
+.dc-adjust-head {
+  display: flex;
+  grid-column: 1 / -1;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 22px;
+  color: var(--dk-muted);
+  font-size: 12.5px;
+}
+.dc-adjust-head .dk-link {
+  white-space: nowrap;
+}
+.dc-adjust-head .dk-link:hover {
+  color: var(--dk-ink);
+}
+.dc-adjust .slider {
+  grid-template-columns: 72px minmax(0, 1fr) 42px;
+  gap: 8px;
+}
+.dc-adjust .slider-label,
+.dc-grain {
+  font-size: 13.5px;
+}
+.dc-adjust .slider input {
+  height: 26px;
+}
+/* La parte recorrida se pinta (Firefox lo hace solo). */
+.dc-adjust .dc-slider input::-webkit-slider-runnable-track {
+  background: linear-gradient(
+    to right,
+    var(--dk-ink) calc(8px + (100% - 16px) * var(--v)),
+    var(--dk-line-strong) 0
+  );
+}
+.dc-grain {
+  display: grid;
+  grid-template-columns: 46px minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  margin-top: 2px;
+}
+/* Cada opción según su palabra: en el panel más angosto, cuatro columnas iguales pegan los textos. */
+.dc-grain .dc-seg {
+  grid-auto-columns: auto;
+}
+.dc-grain .dc-seg button {
+  padding-inline: 3px;
+  font-size: 12px;
+}
+.dc-adjust:disabled :is(.slider, .dc-grain) {
+  opacity: 0.4;
+}
+.dc-adjust:disabled :is(input, button) {
+  cursor: not-allowed;
+}
+
+.dc-foot {
+  margin: auto 0 0;
+  padding-top: 10px;
+  border-top: 1px solid var(--dk-line);
+  color: var(--dk-muted);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+/* ---- Tablet en vertical: el panel pasa abajo, a todo el ancho */
+
+@media (max-width: 900px) and (orientation: portrait) {
+  .dc {
+    grid-template: minmax(0, 1fr) auto / minmax(0, 1fr);
+  }
+  .dc-panel {
+    border-top: 1px solid var(--dk-line);
+    border-left: 0;
+  }
+  .dc-panel > .dc-looks {
+    grid-template-rows: 96px auto;
+    grid-template-columns: none;
+    grid-auto-columns: minmax(88px, 1fr);
+    grid-auto-flow: column;
+    min-height: 0;
+    overflow: auto hidden;
+  }
+  .dc-look {
+    font-size: 12px;
+  }
+  .dc-look:focus-visible {
+    outline-offset: -2px;
+  }
+  .dc-adjust {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* ---- Ventanas bajas */
+
+@media (max-height: 620px) {
+  .dc-strip {
+    --dk-tile: 52px;
+    padding-bottom: 10px;
+  }
+  .dc-bar {
+    min-height: 40px;
+  }
+  .dc-work {
+    padding-top: 10px;
+  }
+}
+
+/* ---- Táctil */
+
+@media (pointer: coarse) {
+  .dc-if-keys {
+    display: none;
+  }
+  .dc-if-touch {
+    display: inline;
+  }
+  .dc-seg button {
+    min-height: 40px;
+  }
+  .dc-adjust .slider input {
+    height: 44px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dc-seg button {
+    transition: none;
+  }
+}

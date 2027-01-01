@@ -3,7 +3,7 @@
 import { useRef, useState, type ReactNode } from "react";
 import { LOOKS } from "../color/looks.ts";
 import { GRAIN_OPTIONS, isLookDefault, settingsFromLook, type ColorSettings } from "../color/settings.ts";
-import { BitmapView } from "../ColorStep.tsx";
+import { BitmapView } from "../BitmapView.tsx";
 import { getImage } from "../images.ts";
 import { Wordmark } from "../ui.tsx";
 import { IconAdjust, IconLooks, IconPhotos, IconPlus } from "./icons.tsx";

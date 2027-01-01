@@ -1,0 +1,137 @@
+/* ---- Bandeja de fotos del escritorio: cabecera delgada y una fila de fichas de alto fijo */
+
+.tray {
+  container-type: inline-size;
+  min-width: 0;
+  border-top: 1px solid var(--dk-line);
+  background: var(--dk-panel);
+  user-select: none;
+}
+/* Archivos del computador sobre la bandeja, sin un espacio bajo el puntero */
+.tray.is-over {
+  box-shadow: inset 0 0 0 2px var(--dk-amber);
+}
+
+.tray-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 32px;
+  padding: 0 6px 0 var(--dk-pad);
+}
+.tray-title {
+  flex: none;
+}
+.tray-count {
+  margin-left: 4px;
+  color: var(--dk-ink);
+}
+.tray-status {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 12.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tray-fill {
+  flex: none;
+  min-height: 24px;
+  padding: 0 10px;
+  font-size: 12.5px;
+}
+.tray-toggle {
+  flex: none;
+  height: 28px;
+}
+.tray-toggle:focus-visible {
+  outline-offset: -2px;
+}
+
+/* El espacio de abajo es para la barra de desplazamiento: así el alto no cambia cuando aparece. */
+.tray-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  height: calc(var(--dk-tile) + 20px);
+  padding: 5px var(--dk-pad) 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+}
+.tray-group {
+  display: flex;
+  flex: none;
+  gap: 8px;
+  margin-left: 6px;
+  padding-left: 13px;
+  border-left: 1px solid var(--dk-line-strong);
+}
+.tray-group:first-child {
+  margin-left: 0;
+  padding-left: 0;
+  border-left: 0;
+}
+.tray-label {
+  align-self: flex-end;
+  width: min-content;
+  margin-right: 2px;
+}
+
+/* ---- Estados de las fichas al mover una foto */
+
+.tray .dk-tile {
+  transition: opacity 120ms ease;
+}
+.tray .is-target::after {
+  border: 2px solid var(--dk-muted);
+}
+.tray .is-target.dk-tile-empty::after {
+  border-style: dashed;
+}
+.tray .is-target:hover::after {
+  border-color: var(--dk-ink);
+}
+.tray .is-off {
+  opacity: 0.35;
+}
+.tray .is-dragged {
+  opacity: 0.5;
+}
+.tray .dk-tile.is-over::after {
+  border: 3px solid var(--dk-amber);
+  background: rgba(247, 168, 16, 0.22);
+}
+
+/* En una bandeja angosta queda lo esencial del aviso; el resto sigue para el lector de pantalla. */
+@container (max-width: 600px) {
+  .tray-rest {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
+@media (max-height: 620px) {
+  .tray {
+    --dk-tile: 52px;
+  }
+}
+
+@media (pointer: coarse) {
+  .tray-head {
+    height: 46px;
+  }
+  .tray-fill,
+  .tray-toggle {
+    min-height: 44px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tray .dk-tile {
+    transition: none;
+  }
+}

@@ -9,10 +9,11 @@ Editor web gratuito para crear carruseles de Instagram con **continuidad entre d
 - Plantillas de celdas con recorte, espacio y esquinas ajustables; capas libres con arrastre, escala y rotación.
 - Dos pasos: **1. Color** (foto en grande, 7 Looks de un toque, intensidad, brillo, halación y grano; mantener presionada la foto muestra el original) y **2. Carrusel** (el lienzo, con el color ya aplicado). El color se aplica también al exportar, sobre el original.
 - Plantillas de moda (Portada + detalles, Look + 2 detalles, Pasarela, Backstage → pasarela) y créditos (modelo, foto, diseño, evento) en la última diapositiva.
-- Las fotos que no caben en la plantilla quedan "sin ubicar", nunca encima de otras; en el panel Fotos se cambian de lugar tocando una y luego su destino.
-- Exporta una imagen JPG por diapositiva, o abre la hoja de compartir del móvil.
+- Las fotos que no caben en la plantilla quedan "sin ubicar", nunca encima de otras; en el panel Fotos (teléfono) o en la bandeja (escritorio) se cambian de lugar.
+- En escritorio ocupa toda la ventana: lienzo con zoom y desplazamiento, bandeja de fotos con arrastre y un panel que muestra solo lo que se puede hacer con lo elegido.
+- Exporta una imagen JPG por diapositiva, sueltas o en un .zip, o abre la hoja de compartir del móvil.
 
-> Identidad visual: la de LIBRAPHOTOS (negro y blanco, ámbar `#F7A810`, violeta `#4B0082`; Syne, IBM Plex Mono y Lora; esquinas rectas). Los tokens están al inicio de `src/styles.css`.
+> Identidad visual: la de LIBRAPHOTOS (negro y blanco, ámbar `#F7A810`; Syne, IBM Plex Mono y Lora; esquinas rectas), siempre en oscuro. Los tokens están al inicio de `src/styles.css`; los del escritorio, en `src/desktop/desktop.css`.
 
 ## Desarrollo
 
@@ -21,7 +22,7 @@ Requiere Node.js 20.19 o superior (o 22.12+), por Vite 8.
 ```bash
 npm install
 npm run dev      # http://localhost:5174
-npm test         # pruebas de geometría y plantillas
+npm test         # pruebas de las funciones puras
 npm run build    # comprueba tipos y genera dist/
 ```
 
@@ -32,15 +33,17 @@ npm run build    # comprueba tipos y genera dist/
 | `src/geometry.ts` | Modelo de coordenadas: lienzo continuo, ventanas de corte, encuadre de fotos en celdas. Funciones puras, compartidas por la vista previa y la exportación. |
 | `src/templates.ts` | Plantillas de celdas (funciones puras que devuelven rectángulos). |
 | `src/arrange.ts` | Reparto de fotos: celdas, fotos sin ubicar (las que no caben en la plantilla) y fotos sueltas. Funciones puras. |
-| `src/PhotoBoard.tsx` | Panel Fotos: orden del carrusel, para teléfono y escritorio. |
+| `src/PhotoBoard.tsx` | Panel Fotos del teléfono: orden del carrusel. En escritorio es la bandeja (`desktop/Tray.tsx`). |
 | `src/export.ts` | Renderiza cada diapositiva a su tamaño final; descarga y hoja de compartir. |
 | `src/color/` | Motor de color traído de la app de presets: 7 Looks de un toque (preset + intensidad + Orton/Halación + grano). Se carga solo al elegir un Look. Ver `src/color/README.md`. |
-| `src/ColorStep.tsx` | Paso 1: Color. |
+| `src/zip.ts` | .zip sin compresión para descargar el carrusel en un archivo. |
 | `src/credits.ts` | Créditos: posición, tamaño y dibujo, compartidos por la vista previa y la exportación. |
-| `src/App.tsx` | Estado, pasos y editor del carrusel (React + Konva). |
-| `src/ui.tsx` | Piezas de interfaz: marca, borde de película, selector de formato y de plantillas. |
+| `src/App.tsx` | Estado del carrusel y pasos. Las pantallas son `src/phone/` o `src/desktop/`. |
+| `src/ui.tsx` | Piezas de interfaz compartidas: marca, selector de formato y de plantillas, deslizador. |
 | `src/phone/` | Interfaz de teléfono (V2): Color, Carrusel, íconos y animaciones. |
-| `src/styles.css` | Estilo "mesa de luz": tokens de color claro/oscuro, tira de película y diseño adaptable. |
+| `src/desktop/` | Interfaz de escritorio y tablet: marco (`Shell`), lienzo (`Canvas`, con las cuentas de zoom en `view.ts`), bandeja (`Tray`), panel (`Panel`), Color y Exportar. |
+| `src/stageNodes.tsx` | Celdas y fotos sueltas en Konva, compartidas por ambas interfaces. |
+| `src/styles.css` | Tokens, controles compartidos y teléfono. |
 | `privacidad.html` | Política de privacidad: página aparte y sin JavaScript, con `src/privacidad.css`. |
 
 Para añadir una plantilla, agrega un objeto a `TEMPLATES` en `src/templates.ts`. Las pruebas comprueban automáticamente que cubra el lienzo sin huecos ni solapes.

@@ -82,9 +82,8 @@ Medido con el emulador del navegador integrado (geometría de los elementos), co
 
 | Postura | Estado | Resultado |
 |---|---|---|
-| Escritorio (1280×720) | Revisado | Lienzo, panel lateral y acciones visibles; sin desbordamiento. |
-| Tablet vertical (768×1024) | Revisado | Una columna, sin desbordamiento; el panel de herramientas queda debajo del lienzo. |
-| Tablet horizontal (1024×768) | Revisado | Dos columnas, sin desbordamiento. |
+| Escritorio (1280×720 a 2560×1440) | **Rediseñado (ene 2027)** | Ocupa la ventana completa y la página no se desplaza. Con 3 diapositivas 4:5, el lienzo pasó de 34 % a 44 % de la pantalla en 1280×720, de 34 % a 41 % en 1440×900 (64 % con el panel oculto), de 21 % a 48 % en 1920×1080 y de 12 % a 54 % en 2560×1440. Revisado en Chromium; falta Safari y Firefox reales. |
+| Tablet (820×1180 y 1024×768) | Revisado con emulación | Usa la interfaz de escritorio; en vertical el panel pasa abajo. Falta táctil real. |
 | Móvil vertical (375×812) | Revisado | Sin desbordamiento; barra de acciones fija abajo. |
 | **Móvil horizontal** (844×390, 667×375, 568×320) | **Rediseñado y revisado** | Antes: una columna con el lienzo de ~220 px y las herramientas fuera de pantalla (había que desplazar la página). Ahora: lienzo a la izquierda y herramientas a la derecha con desplazamiento propio; la página no se desplaza y todo está a la vista. Lienzo de 523×217, 399×166 y 300×125 px respectivamente. |
 | Teléfono pequeño vertical (320×568) | **No fiable** | El emulador devolvió un tamaño alterado; sin verificar. |
