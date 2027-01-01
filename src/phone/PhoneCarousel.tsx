@@ -202,9 +202,11 @@ function ExportSheet({
           )}
         </span>
       </button>
-      {savesViaShare() && !note && <p className="ph-note ph-center">Para guardar en Fotos, elige «Guardar imágenes» en el menú.</p>}
-      {slideCount > 1 && !note && (
-        <p className="ph-note ph-center">Instagram puede cambiar el orden al recibirlas. Si pasa, guárdalas y elígelas desde Instagram, de la primera a la última.</p>
+      {!note && (savesViaShare() || slideCount > 1) && (
+        <p className="ph-note ph-center">
+          {savesViaShare() && "Para guardar en Fotos, elige «Guardar imágenes». "}
+          {slideCount > 1 && "Si Instagram las desordena, guárdalas y elígelas desde ahí."}
+        </p>
       )}
       {note && (
         <p className="ph-status" role="status">
