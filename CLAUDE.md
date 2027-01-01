@@ -79,6 +79,8 @@ Gaussiano de 3 cajas en RGBA premultiplicado, con reducción según el radio (σ
 
 ## Decisiones de Juan
 
+- El escritorio ocupa toda la ventana, siempre en oscuro: lienzo al centro, fotos abajo y un panel a la derecha según lo elegido (1 ene 2027).
+- Se exporta a 1080 px (Instagram) o 2160 px (alta resolución). Cada JPG lleva una hora correlativa para conservar el orden; si Instagram igual las desordena, no depende de Gafu (1 ene 2027).
 - Los 7 Looks quedan como están (31 dic 2026).
 - El correo de contacto de `privacidad.html` es el definido por ahora (31 dic 2026).
 - Gafu es un proyecto propio, con nombre y dominio definidos (8 dic 2026).

@@ -55,6 +55,8 @@ function Sheet({ title, sub, onClose, action, children }: { title: string; sub?:
   );
 }
 
+const isAbort = (err: unknown) => err instanceof DOMException && err.name === "AbortError";
+
 function ExportSheet({
   makeSlides,
   preset,
@@ -121,7 +123,8 @@ function ExportSheet({
       if (await shareSlides(slides)) flash("share");
       else setNote("Este navegador no puede compartir archivos. Usa Guardar en el teléfono.");
     } catch (err) {
-      if (!(err instanceof DOMException && err.name === "AbortError")) setNote(err instanceof Error ? err.message : String(err));
+      // `canShare` no avisa del tope de peso de algunos navegadores: se sabe recién al intentarlo.
+      if (!isAbort(err)) setNote(`El navegador no pudo compartir las imágenes. Usa Guardar en el teléfono${factor === 2 ? " o elige 1080 px" : ""}.`);
     } finally {
       setBusy(false);
     }
@@ -133,7 +136,11 @@ function ExportSheet({
     try {
       if (savesViaShare()) {
         // En iPhone la única vía a Fotos es la hoja de compartir: "Guardar imágenes".
-        if (await shareSlides(slides)) flash("save");
+        const shared = await shareSlides(slides).catch((err: unknown) => {
+          if (isAbort(err)) throw err;
+          return false;
+        });
+        if (shared) flash("save");
         else {
           await downloadSlides(slides);
           setNote("Se guardaron en Archivos › Descargas.");
@@ -144,7 +151,7 @@ function ExportSheet({
         setNote(`${slides.length} ${slides.length === 1 ? "imagen guardada" : "imágenes guardadas"} en Descargas.`);
       }
     } catch (err) {
-      if (!(err instanceof DOMException && err.name === "AbortError")) setNote(err instanceof Error ? err.message : String(err));
+      if (!isAbort(err)) setNote(err instanceof Error ? err.message : String(err));
     } finally {
       setBusy(false);
     }

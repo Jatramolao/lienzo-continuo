@@ -59,6 +59,8 @@ export function App() {
   const [selection, setSelection] = useState<Selection>(null);
   const [message, setMessage] = useState("");
   const [importing, setImporting] = useState(false);
+  /** Tandas de fotos abriéndose: se pueden cruzar, y la primera en terminar no cierra las demás. */
+  const imports = useRef({ running: 0, failed: [] as string[] });
   /** Ventana de exportar del escritorio. */
   const [exporting, setExporting] = useState(false);
   const [step, setStep] = useState<Step>("color");
@@ -129,22 +131,27 @@ export function App() {
       const candidates = Array.from(files).filter((f) => f.type.startsWith("image/"));
       if (!candidates.length) return;
       const loaded: Awaited<ReturnType<typeof importImage>>[] = [];
-      const failed: string[] = [];
+      const batches = imports.current;
+      batches.running++;
       setImporting(true);
       for (const [i, file] of candidates.entries()) {
         if (candidates.length > 1) setMessage(`Abriendo fotos… ${i + 1} de ${candidates.length}`);
         try {
           loaded.push(await importImage(file));
         } catch {
-          failed.push(file.name);
+          batches.failed.push(file.name);
         }
       }
-      setImporting(false);
-      setMessage(
-        failed.length
-          ? `No se pudo abrir ${failed.length === 1 ? "esta foto" : "estas fotos"}: ${failed.join(", ")}. Prueba con JPG, PNG o WebP.`
-          : "",
-      );
+      batches.running--;
+      if (!batches.running) {
+        const failed = batches.failed.splice(0);
+        setImporting(false);
+        setMessage(
+          failed.length
+            ? `No se pudo abrir ${failed.length === 1 ? "esta foto" : "estas fotos"}: ${failed.join(", ")}. Prueba con JPG, PNG o WebP.`
+            : "",
+        );
+      }
       if (!loaded.length) return;
 
       // Estado actual, no el de cuando empezó la importación: el usuario pudo editar mientras tanto.
@@ -452,7 +459,7 @@ export function App() {
               setStep("color");
             }}
             makeSlides={makeSlides}
-            canExport={hasContent}
+            canExport={hasContent && !importing}
             message={message}
           />
         )}
