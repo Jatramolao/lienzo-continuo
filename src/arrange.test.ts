@@ -73,3 +73,16 @@ test("repartir llena las celdas vacías y, en el lienzo libre, saca todas de la 
   assert.equal(back.layers.length, 1);
   assert.ok(!canDistribute(back, 4));
 });
+
+test("sumar fotos sueltas de a una nunca tapa por completo a las anteriores", () => {
+  const windows = sliceWindows("portrait", 1);
+  let layers = spreadLayers(src("a"), [], windows, newId);
+  for (const id of ["b", "c", "d"]) {
+    const [added] = spreadLayers(src(id), layers, windows, newId);
+    const b = layerBounds(added!);
+    for (const a of layers.map(layerBounds)) {
+      assert.ok(a.x < b.x - 1 || a.y < b.y - 1 || a.x + a.width > b.x + b.width + 1 || a.y + a.height > b.y + b.height + 1);
+    }
+    layers = [...layers, added!];
+  }
+});

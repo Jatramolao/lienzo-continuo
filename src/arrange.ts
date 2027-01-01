@@ -87,7 +87,8 @@ export function removePhoto(photos: Photos, index: number, cellCount: number): P
 
 /**
  * Crea fotos sueltas repartidas entre las diapositivas: cada una va a la que tiene menos, y las que
- * comparten diapositiva se ordenan en una grilla para que ninguna tape a otra.
+ * comparten diapositiva se ordenan en una grilla para no taparse. Las que ya estaban cuentan como
+ * lugares ocupados, pero no se mueven: la nueva puede cubrir parte de ellas, nunca todo.
  */
 export function spreadLayers(incoming: Source[], existing: Layer[], windows: Rect[], newId: () => string): Layer[] {
   const counts = windows.map(
@@ -97,6 +98,7 @@ export function spreadLayers(incoming: Source[], existing: Layer[], windows: Rec
       return cx >= w.x && cx < w.x + w.width;
     }).length,
   );
+  const before = [...counts];
   const assigned = incoming.map(() => {
     const s = counts.indexOf(Math.min(...counts));
     counts[s]!++;
@@ -105,8 +107,8 @@ export function spreadLayers(incoming: Source[], existing: Layer[], windows: Rec
   return incoming.map((f, n) => {
     const s = assigned[n]!;
     const w = windows[s]!;
-    const total = assigned.filter((a) => a === s).length;
-    const order = assigned.slice(0, n).filter((a) => a === s).length;
+    const total = before[s]! + assigned.filter((a) => a === s).length;
+    const order = before[s]! + assigned.slice(0, n).filter((a) => a === s).length;
     const cols = Math.ceil(Math.sqrt(total));
     const box = { width: w.width / cols, height: w.height / Math.ceil(total / cols) };
     const layer = centeredLayer(newId(), f.imageId, f.naturalWidth, f.naturalHeight, box);
@@ -114,13 +116,20 @@ export function spreadLayers(incoming: Source[], existing: Layer[], windows: Rec
   });
 }
 
-/** Deja suelta sobre el lienzo la foto de una posición. */
+/** Deja suelta sobre el lienzo la foto de una posición, más chica que la diapositiva para no tapar la plantilla. */
 export function loosenPhoto(state: Arrangement, index: number, cellCount: number, windows: Rect[], newId: () => string): Arrangement {
   const photo = state.photos[index];
   if (!photo) return state;
+  const margin = cellCount ? 0.2 : 0;
+  const areas = windows.map((w) => ({
+    x: w.x + w.width * margin,
+    y: w.y + w.height * margin,
+    width: w.width * (1 - 2 * margin),
+    height: w.height * (1 - 2 * margin),
+  }));
   return {
     photos: removePhoto(state.photos, index, cellCount),
-    layers: [...state.layers, ...spreadLayers([photo], state.layers, windows, newId)],
+    layers: [...state.layers, ...spreadLayers([photo], state.layers, areas, newId)],
   };
 }
 

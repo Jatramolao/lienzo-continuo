@@ -484,7 +484,11 @@ export function App() {
     cellCount: cells.length,
     colored: color !== null,
     picked,
-    onPicked: setPicked,
+    onPicked: (slot) => {
+      // Una sola foto activa: si no, Suprimir borraría la del lienzo y no la elegida aquí.
+      if (slot) setSelection(null);
+      setPicked(slot);
+    },
     onMove: (from, to) => {
       // La selección apunta a una posición: tras mover, sería la de otra foto.
       setSelection(null);
@@ -508,6 +512,12 @@ export function App() {
       arrange(distribute(arrangeRef.current, cells.length, windows, newId));
     },
     onAdd: pickFiles,
+  };
+  /** En escritorio: hay una foto elegida en el panel Fotos y el próximo clic en el lienzo la ubica. */
+  const placing = picked !== null && openFold === "photos";
+  const placePicked = (cell: number) => {
+    if (picked) board.onMove(picked, cell);
+    setPicked(null);
   };
 
   if (phone) {
@@ -674,10 +684,8 @@ export function App() {
                     viewScale={viewScale}
                     onSelect={() => {
                       // Con una foto elegida en el panel Fotos, el clic dice dónde va.
-                      if (picked && openFold === "photos") {
-                        board.onMove(picked, i);
-                        setPicked(null);
-                      } else setSelection({ kind: "cell", index: i });
+                      if (placing) placePicked(i);
+                      else setSelection({ kind: "cell", index: i });
                     }}
                     onPhotoChange={(patch) => patchPhoto(i, patch)}
                   />
@@ -688,7 +696,13 @@ export function App() {
                     layer={l}
                     colorKey={colorKey}
                     selected={selection?.kind === "layer" && selection.id === l.id}
-                    onSelect={() => setSelection({ kind: "layer", id: l.id })}
+                    onSelect={() => {
+                      if (!placing) return setSelection({ kind: "layer", id: l.id });
+                      // Una foto suelta no debe impedir elegir la celda que tapa.
+                      const at = stageRef.current?.getPointerPosition();
+                      const i = at ? cells.findIndex((c) => pointInPolygon(c.points, at.x / viewScale, at.y / viewScale)) : -1;
+                      if (i >= 0) placePicked(i);
+                    }}
                     onChange={(patch) => patchLayer(l.id, patch)}
                   />
                 ))}

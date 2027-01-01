@@ -54,7 +54,10 @@ export function PhotoBoard({ variant, ...p }: PhotoBoardProps & { variant: "phon
 
   const tap = (slot: Slot) => {
     if (same(picked, slot)) return p.onPicked(null);
-    if (picked && slot.kind === "cell") {
+    // Destino: una celda de la plantilla, o una sin ubicar si la elegida está en una celda (se
+    // intercambian). En cualquier otro caso el toque solo cambia cuál está elegida.
+    const fromCell = picked?.kind === "cell" && picked.index < cellCount;
+    if (picked && slot.kind === "cell" && (slot.index < cellCount || fromCell)) {
       p.onMove(picked, slot.index);
       return p.onPicked(null);
     }
