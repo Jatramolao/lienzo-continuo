@@ -56,7 +56,7 @@ function Templates({ value, slideCount, onChange, ...content }: Omit<ThumbConten
 }
 
 /** Un ajuste numérico: el dial y su valor. */
-function Knob({ label, value, unit, onChange, ...range }: { label: string; value: number; unit: string; min: number; max: number; from?: number; onChange: (v: number) => void }) {
+function Knob({ label, value, unit, onChange, ...range }: { label: string; value: number; unit: string; min: number; max: number; from?: number; onChange: (v: number, byKeys: boolean) => void }) {
   return (
     <div className="ph-knob">
       <DialSlider label={label} value={value} valueText={`${value} ${unit}`} onChange={onChange} {...range} />
@@ -89,9 +89,9 @@ function LayerKnobs({ layer, slide, onPatch }: { layer: Layer; slide: { width: n
       {knob === "size" ? (
         <Knob label="Tamaño" unit="%" min={LAYER_RANGE.min * 100} max={LAYER_RANGE.max * 100} value={Math.round((layer.scale / fit) * 100)} onChange={(v) => onPatch(reshapeLayer(layer, (fit * v) / 100, layer.rotation, center))} />
       ) : (
-        <Knob label="Giro" unit="°" min={-180} max={180} from={0} value={turn} onChange={(v) => {
-          // De a un grado (las flechas del teclado) no se pega al ángulo recto: no podría salir de él.
-          onPatch(reshapeLayer(layer, layer.scale, Math.abs(v - turn) > 1 ? snapTurn(v, 2) : v, center));
+        <Knob label="Giro" unit="°" min={-180} max={180} from={0} value={turn} onChange={(v, byKeys) => {
+          // Con el dedo se pega al ángulo recto; con las flechas no, porque no podría salir de él.
+          onPatch(reshapeLayer(layer, layer.scale, byKeys ? v : snapTurn(v, 2), center));
         }} />
       )}
     </>

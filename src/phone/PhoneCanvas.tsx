@@ -30,6 +30,8 @@ import { currentSlide, drawnSlides, scrollToShow, slideScroll, slideWidth, track
 
 /** Más que esto entre apretar y soltar el mouse es un arrastre, no un clic. */
 const CLICK_SLOP = 8;
+/** Desde aquí Konva arrastra la foto elegida: ya no es un toque. */
+const DRAG_START = 3;
 /** Lo que tarda el desplazamiento suave antes de volver a calzar en una diapositiva. */
 const SETTLE_MS = 450;
 
@@ -231,11 +233,15 @@ export function PhoneCanvas(props: {
     const handle = at && stage?.getIntersection(at)?.hasName("_anchor");
     held.current = e.defaultPrevented && e.touches.length === 1 && !handle ? { x: e.touches[0]!.clientX, y: e.touches[0]!.clientY } : null;
   };
-  const endTouch = (e: TouchEvent) => {
+  const moveTouch = (e: TouchEvent) => {
     const from = held.current;
+    const to = e.touches[0];
+    if (from && to && Math.max(Math.abs(to.clientX - from.x), Math.abs(to.clientY - from.y)) >= DRAG_START) held.current = null;
+  };
+  const endTouch = () => {
+    const at = held.current;
     held.current = null;
-    const to = e.changedTouches[0];
-    if (from && to && !e.touches.length && Math.hypot(to.clientX - from.x, to.clientY - from.y) <= CLICK_SLOP) tap(to.clientX, to.clientY);
+    if (at) tap(at.x, at.y);
   };
 
   const pinch = useRef<Pinch | null>(null);
@@ -295,8 +301,8 @@ export function PhoneCanvas(props: {
     frozen.current = [];
   };
   // Oyentes nativos: React registra `touchmove` como pasivo y no dejaría frenar el desplazamiento.
-  const gesture = useRef({ startTouch, endTouch, freeze, startPinch, movePinch, endPinch });
-  gesture.current = { startTouch, endTouch, freeze, startPinch, movePinch, endPinch };
+  const gesture = useRef({ startTouch, moveTouch, endTouch, freeze, startPinch, movePinch, endPinch });
+  gesture.current = { startTouch, moveTouch, endTouch, freeze, startPinch, movePinch, endPinch };
   useEffect(() => {
     const el = scrollRef.current!;
     const start = (e: TouchEvent) => {
@@ -307,10 +313,13 @@ export function PhoneCanvas(props: {
       flushSync(() => gesture.current.freeze());
       gesture.current.startPinch(e);
     };
-    const move = (e: TouchEvent) => gesture.current.movePinch(e);
+    const move = (e: TouchEvent) => {
+      gesture.current.moveTouch(e);
+      gesture.current.movePinch(e);
+    };
     const end = (e: TouchEvent) => {
       gesture.current.endPinch(e);
-      if (e.type === "touchend") gesture.current.endTouch(e);
+      if (e.type === "touchend") gesture.current.endTouch();
     };
     el.addEventListener("touchstart", start, { passive: true });
     el.addEventListener("touchmove", move, { passive: false });

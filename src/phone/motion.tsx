@@ -1,5 +1,6 @@
 // Animaciones del teléfono hechas solo con CSS (sin librerías): número que gira y deslizador tipo dial.
 // Se apagan con "reducir movimiento" del sistema (regla global en styles.css).
+import { useRef } from "react";
 
 const DIGITS = ["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"];
 
@@ -41,12 +42,14 @@ export function DialSlider({
 }: {
   value: number;
   label: string;
-  onChange: (v: number) => void;
+  /** `byKeys`: el cambio vino del teclado, que avanza de a uno. */
+  onChange: (v: number, byKeys: boolean) => void;
   min?: number;
   max?: number;
   from?: number;
   valueText?: string;
 }) {
+  const byKeys = useRef(false);
   const at = (v: number) => (v - min) / (max - min);
   const [lo, hi] = [at(Math.min(value, from)), at(Math.max(value, from))];
   return (
@@ -64,7 +67,9 @@ export function DialSlider({
         value={value}
         aria-label={label}
         aria-valuetext={valueText}
-        onChange={(e) => onChange(Number(e.target.value))}
+        onKeyDown={() => (byKeys.current = true)}
+        onPointerDown={() => (byKeys.current = false)}
+        onChange={(e) => onChange(Number(e.target.value), byKeys.current)}
       />
     </div>
   );
