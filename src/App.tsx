@@ -5,9 +5,7 @@ import {
   MAX_CELL_ZOOM,
   PRESETS,
   canvasSize,
-  centeredLayer,
   focusFromOffset,
-  newPhoto,
   photoRectInCell,
   pointInPolygon,
   sliceWindows,
@@ -22,6 +20,8 @@ import { downloadSlides, exportSlides, shareSlides, type FilledCell } from "./ex
 import { claimImages, discardImages, getImage, importImage, retainOnly, setGraded } from "./images.ts";
 import { LOOKS } from "./color/looks.ts";
 import { parseSettings, settingsFromLook, settingsKey, type ColorSettings } from "./color/settings.ts";
+import { addPhotos, distribute, loosenPhoto, movePhoto, placedIndexes, removePhoto, spareIndexes, spreadLayers, type Arrangement, type Slot } from "./arrange.ts";
+import { PhotoBoard, type PhotoBoardProps } from "./PhotoBoard.tsx";
 import { ColorStep } from "./ColorStep.tsx";
 import { CREDIT_FIELDS, EMPTY_CREDITS, drawCredits, hasCredits, parseCredits, type Credits } from "./credits.ts";
 import { FilmEdge, Fold, FormatPicker, Slider, Stepper, TemplatePicker, Wordmark, useCompactLandscape, useIsPhone } from "./ui.tsx";
@@ -85,9 +85,12 @@ export function App() {
   const [dragging, setDragging] = useState(false);
   const [step, setStep] = useState<Step>("color");
   /** Sección abierta del panel lateral de escritorio: una a la vez, para no tener que desplazarse. */
-  type FoldId = "design" | "adjust" | "text" | "color";
+  type FoldId = "design" | "photos" | "adjust" | "text" | "color";
   const [openFold, setOpenFold] = useState<FoldId | null>("design");
-  const toggleFold = (id: FoldId) => setOpenFold((cur) => (cur === id ? null : id));
+  const toggleFold = (id: FoldId) => {
+    setPicked(null);
+    setOpenFold((cur) => (cur === id ? null : id));
+  };
   const [color, setColorState] = useState<ColorSettings | null>(loadColor);
   const setColor = (c: ColorSettings | null) => {
     setColorState(c);
@@ -120,8 +123,18 @@ export function App() {
   const [viewportHeight, setViewportHeight] = useState(() => window.innerHeight);
   const compact = useCompactLandscape();
   const phone = useIsPhone();
-  const photosRef = useRef(photos);
-  photosRef.current = photos;
+  /** Estado del reparto al día, para lo que termina después de un `await`. */
+  const arrangeRef = useRef<Arrangement>({ photos, layers });
+  arrangeRef.current = { photos, layers };
+  const arrange = (next: Arrangement) => {
+    arrangeRef.current = next;
+    setPhotos(next.photos);
+    setLayers(next.layers);
+  };
+  /** Foto elegida en el panel Fotos, a la espera de que se toque su nuevo lugar. */
+  const [picked, setPicked] = useState<Slot | null>(null);
+  /** Celda que pidió abrir el selector de archivos. */
+  const pickCell = useRef<number | undefined>(undefined);
   /** Foto de ejemplo, ya reducida: solo alimenta las miniaturas de los Looks mientras no hay fotos. */
   const [sample, setSample] = useState<ImageBitmap | null>(null);
 
@@ -187,7 +200,7 @@ export function App() {
     [cells, viewScale],
   );
 
-  /** Reparte archivos: empieza en `startCell` y rellena las celdas vacías; el resto pasa a capas libres. */
+  /** Reparte archivos: empieza en `startCell` y rellena las celdas vacías; el resto queda sin ubicar. Sin celdas, van sueltas. */
   const addFiles = useCallback(
     async (files: FileList | File[], startCell?: number) => {
       // Se abren de una en una: en todo momento hay como mucho un original decodificado.
@@ -211,40 +224,23 @@ export function App() {
       if (!loaded.length) return;
 
       // Estado actual, no el de cuando empezó la importación: el usuario pudo editar mientras tanto.
-      const taken = photosRef.current;
-      const nextPhotos: Record<number, Photo> = {};
-      const queue = [...loaded];
-      let lastCell = -1;
-      const place = (cellIndex: number) => {
-        const f = queue.shift()!;
-        nextPhotos[cellIndex] = newPhoto(f.id, f.naturalWidth, f.naturalHeight);
-        lastCell = cellIndex;
-      };
-      if (startCell !== undefined && startCell >= 0 && startCell < cells.length && queue.length) place(startCell);
-      const from = startCell !== undefined && startCell >= 0 ? startCell : 0;
-      const order = cells.map((_, i) => i);
-      for (const i of [...order.slice(from), ...order.slice(0, from)]) {
-        if (!queue.length) break;
-        if (taken[i] || nextPhotos[i]) continue;
-        place(i);
-      }
-      const rest = queue;
-
+      const now = arrangeRef.current;
+      const sources = loaded.map((f) => ({ imageId: f.id, naturalWidth: f.naturalWidth, naturalHeight: f.naturalHeight }));
       // Las imágenes pasan a ser del estado: desde aquí se liberan cuando nadie las referencia.
       claimImages(loaded.map((f) => f.id));
       // En el teléfono, elegir una foto abre su edición: añadir fotos no debe abrirla sola.
-      if (Object.keys(nextPhotos).length) {
-        setPhotos((prev) => ({ ...prev, ...nextPhotos }));
-        if (!phone) setSelection({ kind: "cell", index: lastCell });
-      }
-      if (rest.length) {
-        const added = rest.map((f) => centeredLayer(crypto.randomUUID(), f.id, f.naturalWidth, f.naturalHeight, canvas));
-        setLayers((prev) => [...prev, ...added]);
+      if (cells.length) {
+        const { photos: next, last } = addPhotos(now.photos, cells.length, sources, startCell);
+        arrange({ ...now, photos: next });
+        if (!phone && last >= 0) setSelection({ kind: "cell", index: last });
+      } else {
+        const added = spreadLayers(sources, now.layers, windows, () => crypto.randomUUID());
+        arrange({ ...now, layers: [...now.layers, ...added] });
         if (!phone) setSelection({ kind: "layer", id: added[added.length - 1]!.id });
       }
       discardImages(loaded.map((f) => f.id)); // no-op si todas se usaron; cubre cualquier resto sin dueño
     },
-    [canvas, cells, phone],
+    [windows, cells, phone],
   );
 
   // Foto de ejemplo para las miniaturas de los Looks antes de que se suba la primera foto.
@@ -381,12 +377,9 @@ export function App() {
       setLayers((prev) => prev.filter((l) => l.id !== selection.id));
       setSelection(null);
     } else if (selection?.kind === "cell") {
-      setPhotos((prev) => {
-        const { [selection.index]: _removed, ...rest } = prev;
-        return rest;
-      });
+      setPhotos((prev) => removePhoto(prev, selection.index, cells.length));
     }
-  }, [selection]);
+  }, [selection, cells.length]);
 
   const moveSelected = (dir: 1 | -1) => {
     if (selection?.kind !== "layer") return;
@@ -412,6 +405,10 @@ export function App() {
   const selectedCellPhoto = selection?.kind === "cell" ? photos[selection.index] : undefined;
   const emptyCells = cells.filter((_, i) => !photos[i]).length;
   const filledCells: FilledCell[] = cells.flatMap((cell, i) => (photos[i] ? [{ cell, photo: photos[i]! }] : []));
+  const spareCount = spareIndexes(photos, cells.length).length;
+  const spareWarning = spareCount
+    ? `${spareCount} ${spareCount === 1 ? "foto sin ubicar no sale" : "fotos sin ubicar no salen"} en el carrusel.`
+    : "";
   const hasContent = filledCells.length > 0 || layers.length > 0;
 
   const makeSlides = () =>
@@ -470,12 +467,58 @@ export function App() {
       hidden
       id="file"
       onChange={(e) => {
-        if (e.target.files) void addFiles(e.target.files, selection?.kind === "cell" ? selection.index : undefined);
+        if (e.target.files) void addFiles(e.target.files, pickCell.current ?? (selection?.kind === "cell" ? selection.index : undefined));
         e.target.value = "";
       }}
     />
   );
-  const pickFiles = () => document.getElementById("file")?.click();
+  const pickFiles = (cell?: number) => {
+    pickCell.current = cell;
+    document.getElementById("file")?.click();
+  };
+
+  const newId = () => crypto.randomUUID();
+  const board: PhotoBoardProps = {
+    photos,
+    layers,
+    cellCount: cells.length,
+    colored: color !== null,
+    picked,
+    onPicked: (slot) => {
+      // Una sola foto activa: si no, Suprimir borraría la del lienzo y no la elegida aquí.
+      if (slot) setSelection(null);
+      setPicked(slot);
+    },
+    onMove: (from, to) => {
+      // La selección apunta a una posición: tras mover, sería la de otra foto.
+      setSelection(null);
+      arrange(movePhoto(arrangeRef.current, from, to, cells.length));
+    },
+    onLoosen: (index) => {
+      setSelection(null);
+      arrange(loosenPhoto(arrangeRef.current, index, cells.length, windows, newId));
+    },
+    onRemove: (slot) => {
+      setSelection(null);
+      const now = arrangeRef.current;
+      arrange(
+        slot.kind === "cell"
+          ? { ...now, photos: removePhoto(now.photos, slot.index, cells.length) }
+          : { ...now, layers: now.layers.filter((l) => l.id !== slot.id) },
+      );
+    },
+    onDistribute: () => {
+      setSelection(null);
+      arrange(distribute(arrangeRef.current, cells.length, windows, newId));
+    },
+    onAdd: pickFiles,
+  };
+  /** En escritorio: hay una foto elegida en el panel Fotos y el próximo clic en el lienzo la ubica. */
+  const placing = picked !== null && openFold === "photos";
+  const placePicked = (cell: number) => {
+    if (picked) board.onMove(picked, cell);
+    setPicked(null);
+  };
 
   if (phone) {
     return (
@@ -491,7 +534,7 @@ export function App() {
             thumbs={lookThumbs}
             grading={grading}
             message={message}
-            onAddPhotos={pickFiles}
+            onAddPhotos={() => pickFiles()}
             onNext={() => {
               setSelection(null);
               setStep("carousel");
@@ -523,7 +566,8 @@ export function App() {
             onPatchLayer={patchLayer}
             onRemove={removeSelected}
             onMove={moveSelected}
-            onPickFiles={pickFiles}
+            board={board}
+            onPickFiles={() => pickFiles()}
             onBack={() => {
               setSelection(null);
               setStep("color");
@@ -586,7 +630,7 @@ export function App() {
           gradedKey={colorKey}
           thumbs={lookThumbs}
           grading={grading}
-          onAddPhotos={() => document.getElementById("file")?.click()}
+          onAddPhotos={() => pickFiles()}
         />
       ) : (
       <>
@@ -638,7 +682,11 @@ export function App() {
                     colorKey={colorKey}
                     selected={selection?.kind === "cell" && selection.index === i}
                     viewScale={viewScale}
-                    onSelect={() => setSelection({ kind: "cell", index: i })}
+                    onSelect={() => {
+                      // Con una foto elegida en el panel Fotos, el clic dice dónde va.
+                      if (placing) placePicked(i);
+                      else setSelection({ kind: "cell", index: i });
+                    }}
                     onPhotoChange={(patch) => patchPhoto(i, patch)}
                   />
                 ))}
@@ -648,7 +696,13 @@ export function App() {
                     layer={l}
                     colorKey={colorKey}
                     selected={selection?.kind === "layer" && selection.id === l.id}
-                    onSelect={() => setSelection({ kind: "layer", id: l.id })}
+                    onSelect={() => {
+                      if (!placing) return setSelection({ kind: "layer", id: l.id });
+                      // Una foto suelta no debe impedir elegir la celda que tapa.
+                      const at = stageRef.current?.getPointerPosition();
+                      const i = at ? cells.findIndex((c) => pointInPolygon(c.points, at.x / viewScale, at.y / viewScale)) : -1;
+                      if (i >= 0) placePicked(i);
+                    }}
                     onChange={(patch) => patchLayer(l.id, patch)}
                   />
                 ))}
@@ -679,7 +733,7 @@ export function App() {
         </div>
 
         <div className="context">
-          <button type="button" className="btn" onClick={() => document.getElementById("file")?.click()}>
+          <button type="button" className="btn" onClick={() => pickFiles()}>
             Añadir fotos
           </button>
           {selectedLabel && <span className="context-tag">{selectedLabel}</span>}
@@ -733,7 +787,24 @@ export function App() {
               {cells.length - emptyCells} de {cells.length} celdas con foto. Las vacías salen en blanco.
             </p>
           )}
+          {spareCount > 0 && (
+            <p className="context-hint fold-warn">
+              {spareWarning}{" "}
+              <button type="button" className="link-button" onClick={() => setOpenFold("photos")}>
+                Ver en Fotos
+              </button>
+            </p>
+          )}
           <TemplatePicker value={templateId} preset={preset} slideCount={slideCount} onChange={setTemplateId} />
+        </Fold>
+        <Fold
+          id="photos"
+          title="Fotos"
+          summary={spareCount ? `${spareCount} sin ubicar` : `${placedIndexes(photos, cells.length).length + layers.length}`}
+          open={openFold === "photos"}
+          onToggle={() => toggleFold("photos")}
+        >
+          <PhotoBoard variant="desktop" {...board} />
         </Fold>
         <Fold
           id="adjust"

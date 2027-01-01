@@ -81,3 +81,8 @@ export const IconPlus = () => (
     <path d="M12 5v14M5 12h14" />
   </Icon>
 );
+export const IconMove = () => (
+  <Icon>
+    <path d="M4 9h15M15 5l4 4-4 4M20 16H5M9 12.5 5 16l4 3.5" />
+  </Icon>
+);
