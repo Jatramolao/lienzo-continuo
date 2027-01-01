@@ -434,10 +434,17 @@ export function App() {
     try {
       const slides = await makeSlides(hiRes ? 2 : 1);
       if (mode === "share") {
-        const shared = await shareSlides(slides);
+        // Si preparar las diapositivas tardó mucho, el navegador ya no acepta el clic y rechaza el menú.
+        let expired = false;
+        const shared = await shareSlides(slides).catch((err) => {
+          expired = err instanceof DOMException && err.name === "NotAllowedError";
+          if (expired) return false;
+          throw err;
+        });
         if (!shared) {
           await downloadSlides(slides);
-          setMessage(`Este navegador no puede compartir archivos: se descargaron las ${slides.length} imágenes.`);
+          const why = expired ? "El navegador no abrió el menú de compartir" : "Este navegador no puede compartir archivos";
+          setMessage(`${why}: se descargaron las ${slides.length} imágenes.`);
         }
       } else {
         await downloadSlides(slides);

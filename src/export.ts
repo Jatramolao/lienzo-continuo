@@ -141,7 +141,7 @@ async function exportWindows(input: ExportInput, windows: Rect[], firstIndex: nu
       // Las fuentes de la app se cargan bajo demanda: hay que pedirlas antes de dibujar texto.
       await Promise.all([document.fonts.load(`500 24px ${CREDIT_FONT_LABEL}`), document.fonts.load(`500 24px ${CREDIT_FONT_VALUE}`)]);
       const last = windows.length - 1;
-      drawCredits(canvases[last]!.ctx, credits, windows[last]!.width, height, slideCount, windows[last]!.x);
+      drawCredits(canvases[last]!.ctx, credits, windows[last]!.width, height, slideCount, windows[last]!.x, factor);
     }
 
     const out: ExportedSlide[] = [];
