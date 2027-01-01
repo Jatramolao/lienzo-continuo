@@ -3,7 +3,7 @@
 import { useEffect, useRef } from "react";
 import { Group, Image as KImage, Rect as KRect, Shape, Text, Transformer } from "react-konva";
 import type Konva from "konva";
-import { MAX_CELL_ZOOM, focusFromOffset, photoRectInCell, tracePolygon, type Cell, type Layer, type Photo } from "./geometry.ts";
+import { focusFromOffset, photoRectInCell, tracePolygon, type Cell, type Layer, type Photo } from "./geometry.ts";
 import { getImage } from "./images.ts";
 
 /** Fondo del lienzo; forma parte de las imágenes exportadas. */
@@ -40,6 +40,8 @@ export function CellNode({
   onSelect,
   onPhotoChange,
   lockUntilSelected = false,
+  onOpenEmpty,
+  selectColor = CANVAS.select,
 }: {
   cell: Cell;
   radius: number;
@@ -51,6 +53,9 @@ export function CellNode({
   onPhotoChange: (patch: Partial<Photo>) => void;
   /** En el teléfono la foto solo se arrastra después de tocarla: antes, deslizar recorre el carrusel. */
   lockUntilSelected?: boolean;
+  /** Clic en un espacio vacío: el escritorio abre ahí el selector de archivos. */
+  onOpenEmpty?: () => void;
+  selectColor?: string;
 }) {
   const rect = cell.bounds;
   const image = previewOf(photo?.imageId, colorKey);
@@ -65,11 +70,14 @@ export function CellNode({
     <Group x={rect.x} y={rect.y}>
       <Group clipFunc={trace}>
         <KRect
+          name={photo ? undefined : "empty"}
           width={rect.width}
           height={rect.height}
           fill={CANVAS.empty}
           onMouseDown={onSelect}
           onTouchStart={onSelect}
+          onClick={photo ? undefined : onOpenEmpty}
+          onTap={photo ? undefined : onOpenEmpty}
         />
         {photo && image && p && (
           <KImage
@@ -88,11 +96,6 @@ export function CellNode({
             }}
             onDragEnd={(e) => {
               onPhotoChange(focusFromOffset(rect, { x: e.target.x(), y: e.target.y(), width: p.width, height: p.height }));
-            }}
-            onWheel={(e) => {
-              e.evt.preventDefault();
-              const factor = e.evt.deltaY < 0 ? 1.08 : 1 / 1.08;
-              onPhotoChange({ zoom: Math.min(MAX_CELL_ZOOM, Math.max(1, photo.zoom * factor)) });
             }}
           />
         )}
@@ -113,7 +116,7 @@ export function CellNode({
       {selected ? (
         <>
           <Shape sceneFunc={outline} stroke={CANVAS.selectUnder} strokeWidth={6 / viewScale} listening={false} />
-          <Shape sceneFunc={outline} stroke={CANVAS.select} strokeWidth={2.5 / viewScale} listening={false} />
+          <Shape sceneFunc={outline} stroke={selectColor} strokeWidth={2.5 / viewScale} listening={false} />
         </>
       ) : (
         <Shape sceneFunc={outline} stroke={CANVAS.outline} strokeWidth={1 / viewScale} listening={false} />
@@ -129,6 +132,7 @@ export function LayerNode({
   onSelect,
   onChange,
   lockUntilSelected = false,
+  framed = true,
 }: {
   layer: Layer;
   colorKey: string | null;
@@ -136,23 +140,15 @@ export function LayerNode({
   onSelect: () => void;
   onChange: (patch: Partial<Layer>) => void;
   lockUntilSelected?: boolean;
+  /** Con `false` no dibuja los tiradores: quien la usa pone un `LayerFrame` más arriba. */
+  framed?: boolean;
 }) {
   const image = previewOf(layer.imageId, colorKey);
-  const nodeRef = useRef<Konva.Image>(null);
-  const trRef = useRef<Konva.Transformer>(null);
-
-  useEffect(() => {
-    if (selected && trRef.current && nodeRef.current) {
-      trRef.current.nodes([nodeRef.current]);
-      trRef.current.getLayer()?.batchDraw();
-    }
-  }, [selected, image]);
-
   if (!image) return null;
   return (
     <>
       <KImage
-        ref={nodeRef}
+        id={layer.id}
         image={image}
         x={layer.x}
         y={layer.y}
@@ -170,20 +166,32 @@ export function LayerNode({
           onChange({ x: n.x(), y: n.y(), scale: n.scaleX(), rotation: n.rotation() });
         }}
       />
-      {selected && (
-        <Transformer
-          ref={trRef}
-          keepRatio
-          rotateEnabled
-          enabledAnchors={["top-left", "top-right", "bottom-left", "bottom-right"]}
-          borderStroke={CANVAS.select}
-          borderStrokeWidth={2}
-          anchorStroke={CANVAS.selectUnder}
-          anchorFill={CANVAS.select}
-          anchorSize={11}
-          anchorCornerRadius={2}
-        />
-      )}
+      {selected && framed && <LayerFrame layerId={layer.id} />}
     </>
+  );
+}
+
+/** Tiradores para escalar y girar una foto suelta. */
+export function LayerFrame({ layerId, color = CANVAS.select }: { layerId: string; color?: string }) {
+  const ref = useRef<Konva.Transformer>(null);
+  useEffect(() => {
+    const node = ref.current?.getStage()?.findOne(`#${layerId}`);
+    if (!node) return;
+    ref.current!.nodes([node]);
+    ref.current!.getLayer()?.batchDraw();
+  }, [layerId]);
+  return (
+    <Transformer
+      ref={ref}
+      keepRatio
+      rotateEnabled
+      enabledAnchors={["top-left", "top-right", "bottom-left", "bottom-right"]}
+      borderStroke={color}
+      borderStrokeWidth={2}
+      anchorStroke={CANVAS.selectUnder}
+      anchorFill={color}
+      anchorSize={11}
+      anchorCornerRadius={2}
+    />
   );
 }

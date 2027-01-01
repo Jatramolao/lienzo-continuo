@@ -66,6 +66,8 @@ export function drawCredits(
   slideHeight: number,
   slideCount: number,
   offsetX: number,
+  /** Escala ya aplicada al contexto: el canvas no la aplica al difuminado de la sombra. */
+  factor = 1,
 ): void {
   const lines = creditLines(c);
   if (!lines.length) return;
@@ -75,7 +77,7 @@ export function drawCredits(
   ctx.fillStyle = fill;
   if (shadow) {
     ctx.shadowColor = shadow;
-    ctx.shadowBlur = l.fontSize * 0.6;
+    ctx.shadowBlur = l.fontSize * 0.6 * factor;
   }
   ctx.textBaseline = "alphabetic";
   lines.forEach((line, i) => {

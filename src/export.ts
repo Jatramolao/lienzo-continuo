@@ -11,7 +11,8 @@ import {
   type PresetId,
   type Rect,
 } from "./geometry.ts";
-import { decodeOriginal } from "./images.ts";
+import { MAX_CANVAS_AREA, decodeOriginal } from "./images.ts";
+import { captureTimes, withCaptureTime } from "./exif.ts";
 import type { ColorSettings } from "./color/settings.ts";
 import { CREDIT_FONT_LABEL, CREDIT_FONT_VALUE, drawCredits, hasCredits, type Credits } from "./credits.ts";
 
@@ -20,15 +21,28 @@ export interface ExportedSlide {
   filename: string;
 }
 
-function canvasToBlob(canvas: HTMLCanvasElement, type: string, quality: number): Promise<Blob> {
-  return new Promise((resolve, reject) =>
-    canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("toBlob devolvió null"))), type, quality),
+async function canvasToJpg(canvas: HTMLCanvasElement, taken: Date): Promise<Blob> {
+  const blob = await new Promise<Blob>((resolve, reject) =>
+    canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("toBlob devolvió null"))), "image/jpeg", 0.95),
   );
+  const bytes = withCaptureTime(new Uint8Array(await blob.arrayBuffer()), taken);
+  return new Blob([bytes as Uint8Array<ArrayBuffer>], { type: blob.type });
 }
 
 export interface FilledCell {
   cell: Cell;
   photo: Photo;
+}
+
+/** Cuánto se multiplica la salida: 1 = 1080 px de ancho (Instagram), 2 = 2160 px (alta resolución). */
+export type ExportFactor = 1 | 2;
+
+export const HI_RES_NOTE = "Para portafolio, impresión o archivo. Instagram reduce las imágenes: ahí usa 1080 px.";
+
+/** Tamaño final de cada diapositiva, en px. */
+export function exportSize(preset: PresetId, factor: ExportFactor): { width: number; height: number } {
+  const s = canvasSize(preset, 1);
+  return { width: s.width * factor, height: s.height * factor };
 }
 
 export interface ExportInput {
@@ -43,31 +57,48 @@ export interface ExportInput {
   color: ColorSettings | null;
   /** Créditos para la última diapositiva; null o vacíos = sin créditos. */
   credits: Credits | null;
+  factor: ExportFactor;
+  /** Para dejar de preparar si la persona cierra la ventana o cambia el tamaño. */
+  signal?: AbortSignal;
 }
 
 const intersectsX = (a: Rect, window: Rect) => a.x < window.x + window.width && a.x + a.width > window.x;
 
 /**
- * Renderiza cada diapositiva a su tamaño final: primero las celdas y luego las capas libres,
- * cada una desplazada a su ventana. Las diapositivas se preparan todas a la vez y cada original
- * se decodifica una sola vez, se dibuja en las que toca y se libera: nunca hay dos originales
- * decodificados a la vez, aunque una foto panorámica cruce muchos cortes.
+ * A 1080 px las diapositivas se preparan todas juntas y cada original se decodifica una sola vez. En
+ * alta resolución se preparan de una en una: ocupan cuatro veces más memoria y en un teléfono podrían
+ * no caber juntas. A cambio, una foto que cruza un corte se decodifica una vez por diapositiva.
  */
 export async function exportSlides(input: ExportInput): Promise<ExportedSlide[]> {
-  const { layers, cells, cellRadius, preset, slideCount, background, color, credits } = input;
+  const windows = sliceWindows(input.preset, input.slideCount);
+  const times = captureTimes(windows.length);
+  if (input.factor === 1) return exportWindows(input, windows, 0, times);
+  const out: ExportedSlide[] = [];
+  for (const [i, win] of windows.entries()) out.push(...(await exportWindows(input, [win], i, [times[i]!])));
+  return out;
+}
+
+/**
+ * Renderiza cada diapositiva de `windows` a su tamaño final: primero las celdas y luego las capas libres,
+ * cada una desplazada a su ventana. Cada original se decodifica una sola vez, se dibuja en
+ * las que toca y se libera: nunca hay dos originales decodificados a la vez, aunque una foto
+ * panorámica cruce muchos cortes. `firstIndex` es la posición de la primera en el carrusel.
+ */
+async function exportWindows(input: ExportInput, windows: Rect[], firstIndex: number, times: Date[]): Promise<ExportedSlide[]> {
+  const { layers, cells, cellRadius, preset, slideCount, background, color, credits, factor } = input;
   // El motor de color se carga solo si hay un Look elegido.
   const engine = color ? await import("./color/pipeline.ts") : null;
   const { height } = canvasSize(preset, slideCount);
-  const windows = sliceWindows(preset, slideCount);
 
   const canvases = windows.map((win) => {
     const canvas = document.createElement("canvas");
-    canvas.width = win.width;
-    canvas.height = height;
+    canvas.width = win.width * factor;
+    canvas.height = height * factor;
     const ctx = canvas.getContext("2d");
     if (!ctx) throw new Error("Canvas 2D no disponible");
     ctx.fillStyle = background;
     ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.scale(factor, factor); // lo demás sigue dibujando en coordenadas de 1080 px
     return { canvas, ctx };
   });
 
@@ -94,9 +125,13 @@ export async function exportSlides(input: ExportInput): Promise<ExportedSlide[]>
 
   try {
     for (const item of items) {
+      if (input.signal?.aborted) throw new DOMException("Exportación cancelada", "AbortError");
       const touched = windows.flatMap((win, i) => (intersectsX(item.bounds, win) ? [i] : []));
       if (!touched.length) continue;
-      let original = await decodeOriginal(item.imageId, item.size);
+      const { width, height: h } = item.size;
+      // El techo nunca baja del tamaño que usa la salida de 1080: alta resolución no puede verse peor.
+      const maxArea = factor === 1 ? Infinity : Math.max(MAX_CANVAS_AREA, width * h);
+      let original = await decodeOriginal(item.imageId, { width: width * factor, height: h * factor }, maxArea);
       try {
         if (engine && color) {
           const graded = await engine.gradeImage(original, color);
@@ -109,18 +144,18 @@ export async function exportSlides(input: ExportInput): Promise<ExportedSlide[]>
       }
     }
 
-    if (credits && hasCredits(credits)) {
+    if (credits && hasCredits(credits) && firstIndex + windows.length === slideCount) {
       // Las fuentes de la app se cargan bajo demanda: hay que pedirlas antes de dibujar texto.
       await Promise.all([document.fonts.load(`500 24px ${CREDIT_FONT_LABEL}`), document.fonts.load(`500 24px ${CREDIT_FONT_VALUE}`)]);
       const last = windows.length - 1;
-      drawCredits(canvases[last]!.ctx, credits, windows[last]!.width, height, slideCount, windows[last]!.x);
+      drawCredits(canvases[last]!.ctx, credits, windows[last]!.width, height, slideCount, windows[last]!.x, factor);
     }
 
     const out: ExportedSlide[] = [];
     for (const [i, { canvas }] of canvases.entries()) {
       out.push({
-        blob: await canvasToBlob(canvas, "image/jpeg", 0.95),
-        filename: `gafu_${String(i + 1).padStart(2, "0")}.jpg`,
+        blob: await canvasToJpg(canvas, times[i]!),
+        filename: `gafu_${String(firstIndex + i + 1).padStart(2, "0")}${factor === 1 ? "" : `_${canvas.width}`}.jpg`,
       });
       canvas.width = 0; // libera la memoria de la diapositiva ya codificada
     }

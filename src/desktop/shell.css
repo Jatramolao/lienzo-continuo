@@ -1,0 +1,109 @@
+/* Barra de arriba, avisos y zona para soltar. */
+.sh-top {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 16px;
+  padding: 0 var(--dk-pad);
+  border-bottom: 1px solid var(--dk-line);
+  background: var(--dk-panel);
+}
+.sh-top .mark {
+  font-size: 24px;
+}
+.sh-steps {
+  display: flex;
+  align-self: stretch;
+}
+.sh-step {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 18px;
+  border: 0;
+  background: none;
+  color: var(--dk-muted);
+  font: 500 14px/1 var(--sans);
+  cursor: pointer;
+}
+.sh-step:hover {
+  color: var(--dk-ink);
+}
+.sh-step[aria-current="step"] {
+  color: var(--dk-ink);
+  font-weight: 700;
+}
+.sh-step[aria-current="step"]::after {
+  content: "";
+  position: absolute;
+  inset: auto 12px -1px;
+  height: 3px;
+  background: var(--dk-amber);
+}
+.sh-step:focus-visible {
+  outline-offset: -4px;
+}
+.sh-num {
+  font: 500 11.5px/1 var(--mono);
+}
+.sh-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.sh-body {
+  display: grid;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+.sh-toast {
+  position: absolute;
+  left: 50%;
+  top: calc(var(--dk-top) + 12px);
+  z-index: 20;
+  max-width: min(640px, 90vw);
+  transform: translateX(-50%);
+}
+.sh-toast p {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  margin: 0;
+  padding: 10px 14px;
+  border: 1px solid var(--dk-line-strong);
+  background: var(--dk-raise);
+  color: var(--dk-ink);
+  font-size: 13.5px;
+}
+.sh-toast .dk-link {
+  color: var(--dk-muted);
+}
+.sh-drop {
+  position: absolute;
+  inset: var(--dk-top) 0 0;
+  z-index: 30;
+  display: grid;
+  place-items: center;
+  border: 3px dashed var(--dk-amber);
+  background: rgba(0, 0, 0, 0.72);
+  pointer-events: none;
+}
+.sh-drop p {
+  margin: 0;
+  font: 800 clamp(28px, 4vw, 56px)/1 var(--display);
+}
+@media (max-width: 700px) {
+  .sh-step {
+    padding: 0 12px;
+  }
+  .sh-top .mark-kanji {
+    display: none;
+  }
+}
+@media (pointer: coarse) {
+  .dk {
+    --dk-top: 60px;
+  }
+}
