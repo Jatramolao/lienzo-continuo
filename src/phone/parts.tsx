@@ -1,5 +1,6 @@
 // Piezas que comparten los dos pasos del teléfono: barra superior, panel, pestañas y avisos.
-import { useRef, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
+import { useMedia } from "../ui.tsx";
 import { IconClose } from "./icons.tsx";
 
 export function TopBar({ left, title, sub, action }: { left?: ReactNode; title: string; sub: string; action: ReactNode }) {
@@ -49,6 +50,13 @@ export function TabBar<T extends string>({ label, tabs, value, onChange }: { lab
       ))}
     </nav>
   );
+}
+
+/** ¿Está desplegado el panel? Con el teléfono girado va al costado: plegarlo no daría espacio y siempre se ve. */
+export function usePanelOpen(): [open: boolean, setOpen: (open: boolean) => void] {
+  const [open, setOpen] = useState(true);
+  const beside = useMedia("(orientation: landscape)");
+  return [open || beside, (next) => setOpen(next || beside)];
 }
 
 /** Cuánto hay que arrastrar el tirador para plegar o desplegar el panel. */

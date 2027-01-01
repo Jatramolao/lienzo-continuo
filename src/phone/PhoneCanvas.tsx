@@ -4,6 +4,7 @@
 // El desplazamiento es el nativo, que es lo más fluido, y el `Stage` de Konva cubre solo las
 // diapositivas cercanas: avanza con ellas dentro de la pista (ver `drawnSlides`).
 import { useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type Ref } from "react";
+import { flushSync } from "react-dom";
 import { Group, Layer as KLayer, Line, Rect as KRect, Shape, Stage } from "react-konva";
 import type Konva from "konva";
 import {
@@ -139,6 +140,20 @@ export function PhoneCanvas(props: {
     // Solo se vuelve a dibujar cuando cambian las diapositivas que hay que tener listas.
     if (drawnSlides(at, box.width, slideW, slideCount, track).from !== from) setScroll(at);
   };
+  /** Adónde va el lienzo. Si cambia de tamaño en camino (se abre el panel), va igual, con las medidas nuevas. */
+  const goal = useRef<{ slide: number } | { area: Rect } | null>(null);
+  const goalTimer = useRef(0);
+  const go = (to: { slide: number } | { area: Rect }) => {
+    const el = scrollRef.current;
+    if (!el) return;
+    goal.current = to;
+    clearTimeout(goalTimer.current);
+    goalTimer.current = window.setTimeout(() => (goal.current = null), SETTLE_MS);
+    const left =
+      "slide" in to ? slideScroll(to.slide, box.width, slideW, track) : scrollToShow({ x: to.area.x * viewScale, width: to.area.width * viewScale }, el.scrollLeft, box.width, track);
+    el.scrollTo({ left, behavior: smooth() });
+  };
+  useEffect(() => () => clearTimeout(goalTimer.current), []);
   const last = useRef<{ slideW: number; width: number; pad: number; slideCount: number } | null>(null);
   useLayoutEffect(() => {
     const el = scrollRef.current;
@@ -146,16 +161,18 @@ export function PhoneCanvas(props: {
     const was = last.current;
     last.current = { slideW, width: box.width, pad: track.pad, slideCount };
     // Al cambiar de tamaño (plegar el panel, girar el teléfono) se sigue viendo lo mismo.
-    if (was && (was.slideW !== slideW || was.width !== box.width) && el.scrollLeft > 1) {
+    const resized = was && (was.slideW !== slideW || was.width !== box.width);
+    if (resized && el.scrollLeft > 1) {
       const center = (el.scrollLeft + was.width / 2 - was.pad) / was.slideW;
       el.scrollLeft = Math.round(center * slideW + track.pad - box.width / 2);
     }
     onScroll();
-    if (was && slideCount > was.slideCount) el.scrollTo({ left: track.max, behavior: smooth() });
+    if (was && slideCount > was.slideCount) go({ slide: slideCount - 1 });
+    else if (resized && goal.current) go(goal.current);
   }, [slideW, box.width, slideCount, ready]);
 
   useImperativeHandle(props.ref, () => ({
-    showSlide: (i) => scrollRef.current?.scrollTo({ left: slideScroll(i, box.width, slideW, track), behavior: smooth() }),
+    showSlide: (i) => go({ slide: i }),
   }));
 
   // La foto que se edita se ve entera; al terminar, el lienzo vuelve a calzar en una diapositiva.
@@ -170,13 +187,13 @@ export function PhoneCanvas(props: {
     if (b) {
       wasEditing.current = true;
       setSnapping(false);
-      el.scrollTo({ left: scrollToShow({ x: b.x * viewScale, width: b.width * viewScale }, el.scrollLeft, box.width, track), behavior: smooth() });
+      go({ area: b });
       return;
     }
     if (!wasEditing.current) return;
     wasEditing.current = false;
-    const i = currentSlide(el.scrollLeft, box.width, slideW, slideCount, track);
-    el.scrollTo({ left: slideScroll(i, box.width, slideW, track), behavior: smooth() });
+    // Si se eligió otra diapositiva en el mapa, ya va en camino.
+    if (!goal.current || !("slide" in goal.current)) go({ slide: currentSlide(el.scrollLeft, box.width, slideW, slideCount, track) });
     const timer = setTimeout(() => setSnapping(true), SETTLE_MS);
     return () => clearTimeout(timer);
   }, [selKey, ready]);
@@ -202,9 +219,35 @@ export function PhoneCanvas(props: {
     props.onOpenEmpty(cell);
   };
 
+  /**
+   * Toque que Konva se queda: sobre la foto elegida frena el `touchstart`, así que no llega un clic.
+   * Sin esto, no respondería una foto suelta que está encima de la elegida.
+   */
+  const held = useRef<Point | null>(null);
+  const startTouch = (e: TouchEvent) => {
+    const stage = stageRef.current;
+    const at = stage?.getPointerPosition();
+    // Los tiradores de una foto suelta no cuentan: son para arrastrarlos.
+    const handle = at && stage?.getIntersection(at)?.hasName("_anchor");
+    held.current = e.defaultPrevented && e.touches.length === 1 && !handle ? { x: e.touches[0]!.clientX, y: e.touches[0]!.clientY } : null;
+  };
+  const endTouch = (e: TouchEvent) => {
+    const from = held.current;
+    held.current = null;
+    const to = e.changedTouches[0];
+    if (from && to && !e.touches.length && Math.hypot(to.clientX - from.x, to.clientY - from.y) <= CLICK_SLOP) tap(to.clientX, to.clientY);
+  };
+
   const pinch = useRef<Pinch | null>(null);
   /** Lo que se estaba arrastrando con el primer dedo: se suelta mientras dura el gesto de dos. */
   const frozen = useRef<Konva.Node[]>([]);
+  const freeze = () => {
+    frozen.current = stageRef.current?.find((n: Konva.Node) => n.draggable()) ?? [];
+    for (const n of frozen.current) {
+      n.stopDrag();
+      n.draggable(false);
+    }
+  };
   const startPinch = (e: TouchEvent) => {
     if (e.touches.length !== 2 || props.placing) return;
     const g = spread(e.touches);
@@ -218,11 +261,6 @@ export function PhoneCanvas(props: {
       if (slot) props.onSelection(slot);
     }
     if (!slot) return;
-    frozen.current = stageRef.current?.find((n: Konva.Node) => n.draggable()) ?? [];
-    for (const n of frozen.current) {
-      n.stopDrag();
-      n.draggable(false);
-    }
     pinch.current = {
       slot,
       photo: slot.kind === "cell" ? photos[slot.index] : undefined,
@@ -257,13 +295,23 @@ export function PhoneCanvas(props: {
     frozen.current = [];
   };
   // Oyentes nativos: React registra `touchmove` como pasivo y no dejaría frenar el desplazamiento.
-  const gesture = useRef({ startPinch, movePinch, endPinch });
-  gesture.current = { startPinch, movePinch, endPinch };
+  const gesture = useRef({ startTouch, endTouch, freeze, startPinch, movePinch, endPinch });
+  gesture.current = { startTouch, endTouch, freeze, startPinch, movePinch, endPinch };
   useEffect(() => {
     const el = scrollRef.current!;
-    const start = (e: TouchEvent) => gesture.current.startPinch(e);
+    const start = (e: TouchEvent) => {
+      goal.current = null; // manda el dedo
+      gesture.current.startTouch(e);
+      if (e.touches.length !== 2) return;
+      // Soltar lo que se arrastraba con un dedo guarda dónde quedó, y el gesto de dos parte de ahí.
+      flushSync(() => gesture.current.freeze());
+      gesture.current.startPinch(e);
+    };
     const move = (e: TouchEvent) => gesture.current.movePinch(e);
-    const end = (e: TouchEvent) => gesture.current.endPinch(e);
+    const end = (e: TouchEvent) => {
+      gesture.current.endPinch(e);
+      if (e.type === "touchend") gesture.current.endTouch(e);
+    };
     el.addEventListener("touchstart", start, { passive: true });
     el.addEventListener("touchmove", move, { passive: false });
     el.addEventListener("touchend", end);

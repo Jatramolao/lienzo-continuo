@@ -478,20 +478,23 @@ export function App() {
   const colorName = color ? (LOOKS.find((l) => l.id === color.lookId)?.name ?? "Look") : "Original";
 
   if (phone) {
-    const notice: Notice | null = message
-      ? { text: message, onDismiss: importing ? undefined : () => setMessage("") }
-      : canUndo
-        ? {
-            text: "Foto quitada",
-            action: {
-              label: "Deshacer",
-              onClick: () => {
-                setSelection(null);
-                setActiveId(undo.shown);
-                arrange(undo.before);
-              },
+    // Deshacer va primero: dura unos segundos, y los demás avisos siguen ahí después.
+    const notice: Notice | null = canUndo
+      ? {
+          text: "Foto quitada",
+          action: {
+            label: "Deshacer",
+            onClick: () => {
+              // Lo elegido es una posición: al volver atrás sería la de otra foto.
+              setSelection(null);
+              setPicked(null);
+              setActiveId(undo.shown);
+              arrange(undo.before);
             },
-          }
+          },
+        }
+      : message
+        ? { text: message, onDismiss: importing ? undefined : () => setMessage("") }
         : null;
     return (
       <>

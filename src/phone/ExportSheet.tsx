@@ -1,7 +1,7 @@
 // Exportar en el teléfono: las diapositivas terminadas ocupan lo que sobra de pantalla y los botones
 // quedan siempre a la vista. Se preparan al abrir: así "Compartir" abre el menú en el mismo toque (el
 // navegador lo rechaza si pasa demasiado tiempo entre el toque y la llamada).
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { HI_RES_NOTE, downloadSlides, exportSize, savesViaShare, shareSlides, type ExportFactor, type ExportedSlide } from "../export.ts";
 import type { PresetId } from "../geometry.ts";
 import { IconCheckDraw, IconClose } from "./icons.tsx";
@@ -175,7 +175,7 @@ export function ExportSheet({
 
       <div className="ph-export-strip" role="group" aria-label="Vista previa" aria-busy={!urls && !failure} tabIndex={slideCount > 1 ? 0 : undefined}>
         {Array.from({ length: slideCount }, (_, i) => (
-          <figure key={i} className="ph-export-item" data-loading={!urls && !failure ? "" : undefined} style={{ aspectRatio: `${size.width} / ${size.height}` }}>
+          <figure key={i} className="ph-export-item" data-loading={!urls && !failure ? "" : undefined} style={{ aspectRatio: `${size.width} / ${size.height}`, "--ratio": size.width / size.height } as CSSProperties}>
             {urls && <img src={urls[i]} alt={`Diapositiva ${i + 1} de ${slideCount}`} />}
             <figcaption>{i + 1}</figcaption>
           </figure>

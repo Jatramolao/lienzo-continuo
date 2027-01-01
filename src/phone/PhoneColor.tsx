@@ -9,7 +9,7 @@ import { getImage } from "../images.ts";
 import { Wordmark } from "../ui.tsx";
 import { IconAdjust, IconLooks, IconPhotos } from "./icons.tsx";
 import { DialSlider, RollingNumber } from "./motion.tsx";
-import { Panel, TabBar, Toast, TopBar, type Notice } from "./parts.tsx";
+import { Panel, TabBar, Toast, TopBar, usePanelOpen, type Notice } from "./parts.tsx";
 
 type Tab = "looks" | "adjust" | "photos";
 type Knob = "intensity" | "orton" | "halation" | "grain";
@@ -138,7 +138,7 @@ export function PhoneColor({
   onNext: () => void;
 }) {
   const [tab, setTab] = useState<Tab>("looks");
-  const [open, setOpen] = useState(true);
+  const [open, setOpen] = usePanelOpen();
   const [knob, setKnob] = useState<Knob>("intensity");
   const [holding, setHolding] = useState(false);
   const [enter, setEnter] = useState<1 | -1 | 0>(0);

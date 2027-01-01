@@ -1074,8 +1074,8 @@ body:has(.phone) {
 .ph-export-item {
   position: relative;
   flex: none;
-  height: min(100cqh, calc((100cqw - 32px) * 1.25));
-  max-width: calc(100cqw - 32px);
+  /* `--ratio` es ancho / alto: así una horizontal se achica entera en vez de deformarse. */
+  height: min(100cqh, calc((100cqw - 32px) / var(--ratio)));
   margin: 0;
   background: var(--ph-raise);
   scroll-snap-align: center;

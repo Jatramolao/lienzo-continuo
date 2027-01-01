@@ -11,10 +11,10 @@ import { TEMPLATES, templateCells } from "../templates.ts";
 import { CarouselMap, type MapHandle } from "./CarouselMap.tsx";
 import { CarouselThumb, type ThumbContent } from "./CarouselThumb.tsx";
 import { ExportSheet, type MakeSlides } from "./ExportSheet.tsx";
-import { PhoneCanvas, layerFit, type CanvasHandle } from "./PhoneCanvas.tsx";
+import { LAYER_RANGE, PhoneCanvas, layerFit, type CanvasHandle } from "./PhoneCanvas.tsx";
 import { IconBack, IconBackward, IconFormat, IconForward, IconMove, IconPhotos, IconReplace, IconTemplate, IconText, IconTrash } from "./icons.tsx";
 import { DialSlider, RollingNumber } from "./motion.tsx";
-import { Panel, TabBar, Toast, TopBar, type Notice } from "./parts.tsx";
+import { Panel, TabBar, Toast, TopBar, usePanelOpen, type Notice } from "./parts.tsx";
 
 type Tab = "design" | "photos" | "format" | "text";
 type EditAction = "replace" | "move" | "forward" | "backward" | "remove";
@@ -74,6 +74,7 @@ function LayerKnobs({ layer, slide, onPatch }: { layer: Layer; slide: { width: n
   const b = layerBounds(layer);
   const center = { x: b.x + b.width / 2, y: b.y + b.height / 2 };
   const fit = layerFit(layer, slide);
+  const turn = Math.round(snapTurn(layer.rotation, 0));
   return (
     <>
       <div className="ph-chips" role="group" aria-label="Qué ajustar">
@@ -86,9 +87,12 @@ function LayerKnobs({ layer, slide, onPatch }: { layer: Layer; slide: { width: n
         <p className="ph-note">Con dos dedos la agrandas y la giras</p>
       </div>
       {knob === "size" ? (
-        <Knob label="Tamaño" unit="%" min={10} max={200} value={Math.round((layer.scale / fit) * 100)} onChange={(v) => onPatch(reshapeLayer(layer, (fit * v) / 100, layer.rotation, center))} />
+        <Knob label="Tamaño" unit="%" min={LAYER_RANGE.min * 100} max={LAYER_RANGE.max * 100} value={Math.round((layer.scale / fit) * 100)} onChange={(v) => onPatch(reshapeLayer(layer, (fit * v) / 100, layer.rotation, center))} />
       ) : (
-        <Knob label="Giro" unit="°" min={-180} max={180} from={0} value={Math.round(snapTurn(layer.rotation, 0))} onChange={(v) => onPatch(reshapeLayer(layer, layer.scale, snapTurn(v, 2), center))} />
+        <Knob label="Giro" unit="°" min={-180} max={180} from={0} value={turn} onChange={(v) => {
+          // De a un grado (las flechas del teclado) no se pega al ángulo recto: no podría salir de él.
+          onPatch(reshapeLayer(layer, layer.scale, Math.abs(v - turn) > 1 ? snapTurn(v, 2) : v, center));
+        }} />
       )}
     </>
   );
@@ -131,7 +135,7 @@ export function PhoneCarousel(props: {
   const { preset, slideCount, cells, photos, layers, selection, colorKey, credits, board } = props;
   const [tab, setTab] = useState<Tab>("design");
   const [format, setFormat] = useState<Format>("ratio");
-  const [open, setOpen] = useState(true);
+  const [open, setOpen] = usePanelOpen();
   const [current, setCurrent] = useState(0);
   const canvasRef = useRef<CanvasHandle>(null);
   const mapRef = useRef<MapHandle>(null);

@@ -144,6 +144,10 @@ async function screens(browser, url) {
       await page.getByRole("button", { name: "Sala Ámbar" }).tap();
       await measure(page, `${name}, Looks`);
       const media = await box(".ph-media");
+      await tab("Looks");
+      const folds = viewport.height > viewport.width;
+      check(name, folds ? "tocar la pestaña abierta pliega el panel" : "girado, el panel no se pliega", (await page.locator(".ph-panel.is-closed").count()) === (folds ? 1 : 0));
+      if (folds) await tab("Looks");
       for (const x of ["Ajustes", "Fotos"]) {
         await tab(x);
         await measure(page, `${name}, Color › ${x}`);
@@ -273,11 +277,29 @@ async function carouselGestures(browser, url) {
   await t.button("Ajustar").tap();
   await settle();
   check(where, "ajustar una foto suelta desde el panel", (await title()) === "Foto suelta", await title());
+  await t.button("Listo").tap();
+  await settle();
+  await page.touchscreen.tap(m.x + 26, m.y + m.height - 30);
+  check(where, "tocar un espacio vacío ofrece las fotos sin ubicar", (await title()) === "Espacio vacío", await title());
+  await page.touchscreen.tap(160, cy + 30);
+  check(where, "tocar una foto suelta que está encima la elige", (await title()) === "Foto suelta", await title());
+  // Un dedo la baja y el segundo llega después: la foto sigue desde donde quedó.
+  const top = () => page.evaluate(() => Math.round(window.Konva.stages[0].findOne((n) => n.getClassName() === "Image" && n.isListening()).getClientRect().y));
+  const start = await top();
+  await drag([[150, cy]], [[150, cy + 40]], { release: false });
+  await t.touch("touchStart", [150, cy + 40], [210, cy + 40]);
+  await t.touch("touchMove", [150, cy + 41], [210, cy + 41]);
+  await t.touch("touchEnd");
+  check(where, "sumar un dedo no devuelve la foto a su lugar anterior", (await top()) > start + 25, `${start} → ${await top()} px`);
+
   const size = await zoom();
   await drag([[130, cy], [190, cy]], [[110, cy - 70], [210, cy + 70]]);
   check(where, "dos dedos agrandan la foto suelta", (await zoom()) > size + 20, `${size} → ${await zoom()} %`);
   await t.button("Giro").tap();
   check(where, "y la giran", (await zoom()) > 20, `${await zoom()}°`);
+  await page.locator(".ph-dial-input").fill("0");
+  await page.locator(".ph-dial-input").press("ArrowRight");
+  check(where, "el giro sale del ángulo recto con las flechas", (await zoom()) === 1, `${await zoom()}°`);
   await t.tab("Quitar");
   check(where, "quitar cierra la edición", (await title()) === "Carrusel", await title());
   await t.button("Deshacer").tap();
@@ -308,10 +330,17 @@ async function longCarousel(browser, url) {
   await t.button("Siguiente").tap();
   for (let i = 3; i < 20; i++) await t.button("Añadir una diapositiva").tap();
   await settle();
+  check(where, "al añadir se va a la última", (await page.locator(".ph-title-sub").innerText()).startsWith("20 de 20"), await page.locator(".ph-title-sub").innerText());
+  await page.locator(".ph-map-slide").nth(3).tap();
+  await settle();
+  await t.tab("Créditos");
+  await settle();
+  check(where, "Créditos lleva a la última diapositiva", (await page.locator(".ph-title-sub").innerText()).startsWith("20 de 20"), await page.locator(".ph-title-sub").innerText());
+  await t.tab("Diseño");
+  await settle();
   const canvases = await page.evaluate(() => [...document.querySelectorAll(".ph-stage canvas")].map((c) => (c.width * c.height) / 1e6));
   const mpx = canvases.reduce((a, b) => a + b, 0);
   check(where, "el lienzo dibuja solo lo cercano", mpx > 0 && mpx < 8, `${mpx.toFixed(1)} Mpx`);
-  check(where, "al añadir se va a la última", (await page.locator(".ph-title-sub").innerText()).startsWith("20 de 20"), await page.locator(".ph-title-sub").innerText());
   // Al saltar lejos, el lienzo llega dibujado: el centro de la diapositiva no queda vacío.
   await page.locator(".ph-map-slide").nth(9).tap();
   await settle();
@@ -339,6 +368,13 @@ async function exporting(browser, url) {
   });
   await t.add(5);
   await button("Siguiente").tap();
+  await t.tab("Formato");
+  await page.getByRole("button", { name: /^Horizontal/ }).tap();
+  await button("Exportar").tap();
+  const shape = await t.box(".ph-export-item");
+  check(where, "la vista previa horizontal no se deforma", Math.abs(shape.width / shape.height - 1080 / 566) < 0.02, `${Math.round(shape.width)}×${Math.round(shape.height)}`);
+  await button("Cerrar").tap();
+  await page.getByRole("button", { name: /^Vertical/ }).tap();
   await button("Exportar").tap();
   const share = async (name) => {
     const before = await page.evaluate(() => window.shared.length);
