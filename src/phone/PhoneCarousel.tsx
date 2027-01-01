@@ -5,6 +5,8 @@ import { Group, Layer as KLayer, Line, Rect as KRect, Shape, Stage } from "react
 import type Konva from "konva";
 import { MAX_CELL_ZOOM, PRESETS, canvasSize, pointInPolygon, sliceWindows, type Cell, type Layer, type Photo, type PresetId } from "../geometry.ts";
 import { CREDIT_FIELDS, drawCredits, hasCredits, type Credits } from "../credits.ts";
+import { placedIndexes, spareIndexes } from "../arrange.ts";
+import { PhotoBoard, type PhotoBoardProps } from "../PhotoBoard.tsx";
 import { downloadSlides, savesViaShare, shareSlides, type ExportedSlide } from "../export.ts";
 import { BACKGROUND, CANVAS, CellNode, LayerNode } from "../stageNodes.tsx";
 import { TemplatePicker } from "../ui.tsx";
@@ -14,6 +16,8 @@ import {
   IconBackward,
   IconFormat,
   IconForward,
+  IconMove,
+  IconPhotos,
   IconReplace,
   IconTemplate,
   IconText,
@@ -21,8 +25,8 @@ import {
 } from "./icons.tsx";
 
 type Selection = { kind: "layer"; id: string } | { kind: "cell"; index: number } | null;
-type Tab = "design" | "adjust" | "text";
-type EditAction = "replace" | "forward" | "backward" | "remove";
+type Tab = "design" | "photos" | "adjust" | "text";
+type EditAction = "replace" | "move" | "forward" | "backward" | "remove";
 
 /** Margen a la izquierda de la diapositiva visible. */
 const EDGE = 16;
@@ -236,6 +240,8 @@ export function PhoneCarousel(props: {
   onPatchLayer: (id: string, patch: Partial<Layer>) => void;
   onRemove: () => void;
   onMove: (dir: 1 | -1) => void;
+  /** Datos y acciones del panel Fotos. */
+  board: PhotoBoardProps;
   /** Abre el selector de archivos; con una celda elegida, la primera foto va ahí. */
   onPickFiles: () => void;
   onBack: () => void;
@@ -288,9 +294,15 @@ export function PhoneCarousel(props: {
     const x = (clientX - r.left) / viewScale;
     const y = (clientY - r.top) / viewScale;
     if (x < 0 || y < 0 || x > canvas.width || y > canvas.height) return;
+    const i = cells.findIndex((c) => pointInPolygon(c.points, x, y));
+    // Con una foto elegida en el panel Fotos, el toque dice dónde va.
+    const { picked, onPicked } = props.board;
+    if (picked && tab === "photos") {
+      if (i >= 0) moveAndShow(picked, i);
+      return onPicked(null);
+    }
     const l = layerAt(layers, x, y);
     if (l) return props.onSelection({ kind: "layer", id: l.id });
-    const i = cells.findIndex((c) => pointInPolygon(c.points, x, y));
     if (i >= 0) props.onSelection({ kind: "cell", index: i });
   };
 
@@ -298,9 +310,18 @@ export function PhoneCarousel(props: {
   const selLayer = selection?.kind === "layer" ? layers.find((l) => l.id === selection.id) : undefined;
   const selImageId = selPhoto?.imageId ?? selLayer?.imageId;
   const emptyCells = cells.filter((_, i) => !photos[i]).length;
-  const filledOrder = Object.keys(photos)
-    .map(Number)
-    .sort((a, b) => a - b);
+  const filledOrder = placedIndexes(photos, cells.length);
+  const spareCount = spareIndexes(photos, cells.length).length;
+  /** Mueve la foto y lleva el lienzo a la diapositiva donde quedó. */
+  const moveAndShow: PhotoBoardProps["onMove"] = (from, to) => {
+    props.board.onMove(from, to);
+    const b = cells[to]?.bounds;
+    if (b) scrollRef.current?.scrollTo({ left: Math.floor((b.x + b.width / 2) / p.width) * slideW, behavior: "smooth" });
+  };
+  const openTab = (t: Tab) => {
+    props.board.onPicked(null);
+    setTab(t);
+  };
   const tag =
     selection?.kind === "cell"
       ? selPhoto
@@ -312,7 +333,11 @@ export function PhoneCarousel(props: {
 
   const doAction = (a: EditAction) => {
     if (a === "replace") props.onPickFiles();
-    else if (a === "forward") props.onMove(1);
+    else if (a === "move") {
+      setTab("photos");
+      props.board.onPicked(selection);
+      props.onSelection(null);
+    } else if (a === "forward") props.onMove(1);
     else if (a === "backward") props.onMove(-1);
     else if (a === "remove") {
       props.onRemove();
@@ -469,15 +494,24 @@ export function PhoneCarousel(props: {
                     </button>
                   </div>
                 </div>
-                <p className={`ph-note${emptyCells ? " ph-note-warn" : ""}`}>
+                <p className={`ph-note${emptyCells || spareCount ? " ph-note-warn" : ""}`}>
                   {props.grading
                     ? "Aplicando color…"
+                    : spareCount ? (
+                        <>
+                          {`${spareCount} ${spareCount === 1 ? "foto sin ubicar" : "fotos sin ubicar"} · `}
+                          <button type="button" className="ph-link" onClick={() => openTab("photos")}>
+                            ver en Fotos
+                          </button>
+                        </>
+                      )
                     : emptyCells
                       ? `${cells.length - emptyCells} de ${cells.length} celdas con foto · toca una vacía para añadir`
                       : "Toca una foto para editarla"}
                 </p>
               </>
             )}
+            {tab === "photos" && <PhotoBoard variant="phone" {...props.board} onMove={moveAndShow} />}
             {tab === "adjust" && (
               <div className="ph-form">
                 <div className="ph-row">
@@ -522,12 +556,14 @@ export function PhoneCarousel(props: {
           tabs={
             selLayer
               ? [
+                  ...(cells.length ? [{ id: "move" as const, name: "Mover a", icon: <IconMove /> }] : []),
                   { id: "forward", name: "Adelante", icon: <IconForward /> },
                   { id: "backward", name: "Atrás", icon: <IconBackward /> },
                   { id: "remove", name: "Quitar", icon: <IconTrash />, danger: true },
                 ]
               : [
                   { id: "replace", name: selPhoto ? "Cambiar foto" : "Añadir foto", icon: <IconReplace /> },
+                  ...(selPhoto ? [{ id: "move" as const, name: "Mover a", icon: <IconMove /> }] : []),
                   ...(selPhoto ? [{ id: "remove" as const, name: "Quitar", icon: <IconTrash />, danger: true }] : []),
                 ]
           }
@@ -538,11 +574,12 @@ export function PhoneCarousel(props: {
         <TabBar<Tab>
           tabs={[
             { id: "design", name: "Diseño", icon: <IconTemplate /> },
+            { id: "photos", name: "Fotos", icon: <IconPhotos /> },
             { id: "adjust", name: "Ajustes", icon: <IconFormat /> },
             { id: "text", name: "Texto", icon: <IconText /> },
           ]}
           value={tab}
-          onChange={setTab}
+          onChange={openTab}
         />
       )}
 
@@ -588,7 +625,12 @@ export function PhoneCarousel(props: {
         <ExportSheet
           makeSlides={props.makeSlides}
           info={`${slideCount} ${slideCount === 1 ? "diapositiva" : "diapositivas"} · JPG ${p.width}×${p.height} · en orden`}
-          warning={emptyCells ? `${emptyCells} ${emptyCells === 1 ? "celda vacía saldrá" : "celdas vacías saldrán"} en blanco.` : ""}
+          warning={[
+            emptyCells ? `${emptyCells} ${emptyCells === 1 ? "celda vacía saldrá" : "celdas vacías saldrán"} en blanco.` : "",
+            spareCount ? `${spareCount} ${spareCount === 1 ? "foto sin ubicar no saldrá" : "fotos sin ubicar no saldrán"}.` : "",
+          ]
+            .filter(Boolean)
+            .join(" ")}
           onClose={() => setExporting(false)}
         />
       )}

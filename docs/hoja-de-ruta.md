@@ -28,6 +28,7 @@ Convención: **medido** = comprobado con una prueba o medición en esta sesión;
 | Interfaz "mesa de luz": claro y oscuro, miniaturas, fuentes locales | Hecho |
 | Repositorio público en GitHub, licencia MIT, README | Hecho |
 | 19 pruebas automáticas (geometría y plantillas) | En verde |
+| Reparto de fotos: sin ubicar, cambio de orden y aviso al exportar (1-1-2027) | Hecho |
 | Guardar proyectos, deshacer/rehacer | Sin empezar |
 | Texto, fondo editable, formato personalizado | Sin empezar |
 | Looks de color (motor de la app de presets, 6-12-2026) | Hecho: paso 1 Color (Looks + intensidad, brillo, halación, grano) y paso 2 Carrusel; vista previa y exportación; motor en carga diferida |

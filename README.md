@@ -9,6 +9,7 @@ Editor web gratuito para crear carruseles de Instagram con **continuidad entre d
 - Plantillas de celdas con recorte, espacio y esquinas ajustables; capas libres con arrastre, escala y rotación.
 - Dos pasos: **1. Color** (foto en grande, 7 Looks de un toque, intensidad, brillo, halación y grano; mantener presionada la foto muestra el original) y **2. Carrusel** (el lienzo, con el color ya aplicado). El color se aplica también al exportar, sobre el original.
 - Plantillas de moda (Portada + detalles, Look + 2 detalles, Pasarela, Backstage → pasarela) y créditos (modelo, foto, diseño, evento) en la última diapositiva.
+- Las fotos que no caben en la plantilla quedan "sin ubicar", nunca encima de otras; en el panel Fotos se cambian de lugar tocando una y luego su destino.
 - Exporta una imagen JPG por diapositiva, o abre la hoja de compartir del móvil.
 
 > Identidad visual: la de LIBRAPHOTOS (negro y blanco, ámbar `#F7A810`, violeta `#4B0082`; Syne, IBM Plex Mono y Lora; esquinas rectas). Los tokens están al inicio de `src/styles.css`.
@@ -30,6 +31,8 @@ npm run build    # comprueba tipos y genera dist/
 |---|---|
 | `src/geometry.ts` | Modelo de coordenadas: lienzo continuo, ventanas de corte, encuadre de fotos en celdas. Funciones puras, compartidas por la vista previa y la exportación. |
 | `src/templates.ts` | Plantillas de celdas (funciones puras que devuelven rectángulos). |
+| `src/arrange.ts` | Reparto de fotos: celdas, fotos sin ubicar (las que no caben en la plantilla) y fotos sueltas. Funciones puras. |
+| `src/PhotoBoard.tsx` | Panel Fotos: orden del carrusel, para teléfono y escritorio. |
 | `src/export.ts` | Renderiza cada diapositiva a su tamaño final; descarga y hoja de compartir. |
 | `src/color/` | Motor de color traído de la app de presets: 7 Looks de un toque (preset + intensidad + Orton/Halación + grano). Se carga solo al elegir un Look. Ver `src/color/README.md`. |
 | `src/ColorStep.tsx` | Paso 1: Color. |
