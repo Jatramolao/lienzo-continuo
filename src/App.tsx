@@ -224,8 +224,10 @@ export function App() {
   }, [undo, canUndo]);
 
   // Libera la memoria de las fotos que ya no están en ninguna celda ni capa, ni se pueden devolver.
+  // Cuenta también el reparto al día: entre que se dibuja y corre este efecto puede entrar otra foto,
+  // y sin eso se liberaba recién llegada.
   useEffect(() => {
-    const kept = [{ photos, layers }, ...(canUndo ? [undo.before] : [])];
+    const kept = [arrangeRef.current, { photos, layers }, ...(canUndo ? [undo.before] : [])];
     retainOnly(new Set(kept.flatMap((a) => [...Object.values(a.photos), ...a.layers].map((x) => x.imageId))));
   }, [photos, layers, canUndo]);
 

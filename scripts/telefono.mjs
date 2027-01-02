@@ -1,13 +1,10 @@
 // Revisa la versión de teléfono en un navegador de verdad, con pantallas y dedos simulados.
 // Uso: npm run telefono (compila y revisa) · node scripts/telefono.mjs (revisa lo ya compilado).
 // Lo corren las pruebas de GitHub y el hook de cierre de Claude Code cuando cambia el teléfono.
-import { existsSync, readFileSync } from "node:fs";
-import { fileURLToPath } from "node:url";
+import { readFileSync } from "node:fs";
 import { gzipSync } from "node:zlib";
-import { chromium } from "playwright-core";
-import { preview } from "vite";
+import { check, openPhone, root, runAll } from "./navegador.mjs";
 
-const root = fileURLToPath(new URL("../", import.meta.url));
 /** Pantalla útil con las barras del navegador a la vista. */
 const SCREENS = {
   "iPhone 390×664": { width: 390, height: 664 },
@@ -21,11 +18,15 @@ const MIN_CANVAS = 0.47;
 const photo = readFileSync(`${root}public/ejemplo.jpg`);
 const photos = (n) => Array.from({ length: n }, (_, i) => ({ name: `foto-${i + 1}.jpg`, mimeType: "image/jpeg", buffer: photo }));
 
-const failures = [];
-let total = 0;
-function check(where, what, ok, detail = "") {
-  total++;
-  if (!ok) failures.push(`${where} · ${what}${detail ? `: ${detail}` : ""}`);
+/** Un teléfono con `count` fotos ya puestas. */
+async function open(browser, url, viewport, count) {
+  const t = await openPhone(browser, url, viewport);
+  const add = async (n) => {
+    await t.page.setInputFiles("input[type=file]", photos(n));
+    await t.page.waitForFunction(() => document.querySelector(".ph-photo") && !document.querySelector(".ph-toast"));
+  };
+  if (count) await add(count);
+  return { ...t, add };
 }
 
 // ---- Peso de la primera carga: lo que pide index.html, comprimido.
@@ -35,52 +36,6 @@ function weigh() {
   const kb = files.reduce((sum, f) => sum + gzipSync(readFileSync(`${root}dist${f}`)).length, 0) / 1024;
   check("carga inicial", `bajo ${MAX_LOAD_KB} KB`, files.length > 0 && kb < MAX_LOAD_KB, `${kb.toFixed(0)} KB`);
   return kb;
-}
-
-async function open(browser, url, viewport, count) {
-  const context = await browser.newContext({ viewport, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
-  const page = await context.newPage();
-  page.setDefaultTimeout(10_000);
-  const errors = [];
-  page.on("pageerror", (e) => errors.push(e.message));
-  page.on("dialog", (d) => void d.accept());
-  await page.goto(url);
-  const cdp = await context.newCDPSession(page);
-  const touch = (type, ...points) =>
-    cdp.send("Input.dispatchTouchEvent", { type, touchPoints: points.map(([x, y], id) => ({ x, y, id })) });
-  /** Mueve uno o dos dedos de `from` a `to` en pasos, como una mano. */
-  const drag = async (from, to, { hold = 0, steps = 8, release = true } = {}) => {
-    await touch("touchStart", from[0]);
-    if (from[1]) await touch("touchStart", ...from);
-    if (hold) await page.waitForTimeout(hold);
-    for (let i = 1; i <= steps; i++) {
-      await touch("touchMove", ...from.map((p, k) => [p[0] + ((to[k][0] - p[0]) * i) / steps, p[1] + ((to[k][1] - p[1]) * i) / steps]));
-      await page.waitForTimeout(12);
-    }
-    if (release) await touch("touchEnd");
-  };
-  const tab = (name) => page.locator(".ph-tab", { hasText: name }).tap();
-  const button = (name) => page.getByRole("button", { name, exact: true });
-  /** Espera a que el lienzo deje de moverse: el desplazamiento suave tarda distinto en cada equipo. */
-  const settle = () =>
-    page.evaluate(async () => {
-      const at = () => document.querySelector(".ph-scroller")?.scrollLeft ?? 0;
-      const wait = (ms) => new Promise((done) => setTimeout(done, ms));
-      await wait(150);
-      for (let last = at(), still = 0; still < 6; ) {
-        await wait(60);
-        still = at() === last ? still + 1 : 0;
-        last = at();
-      }
-    });
-  const add = async (n) => {
-    await page.setInputFiles("input[type=file]", photos(n));
-    await page.waitForFunction(() => document.querySelector(".ph-photo") && !document.querySelector(".ph-toast"));
-  };
-  const box = async (selector) => (await page.locator(selector).first().boundingBox()) ?? { x: 0, y: 0, width: 0, height: 0 };
-  const title = () => page.locator(".ph-title-main").innerText();
-  if (count) await add(count);
-  return { context, page, cdp, touch, drag, tab, button, settle, add, box, title, errors };
 }
 
 /** Lo que se puede medir en cualquier estado: nada cortado, todo al alcance del dedo y legible. */
@@ -395,26 +350,4 @@ async function exporting(browser, url) {
 }
 
 const kb = weigh();
-const server = await preview({ root, logLevel: "silent", preview: { host: "127.0.0.1", port: 4873 } });
-const installed = [process.env.NAVEGADOR, "/opt/pw-browsers/chromium"].find((p) => p && existsSync(p));
-const browser = await chromium.launch(installed ? { executablePath: installed } : { channel: "chrome" }).catch(async (err) => {
-  console.error(`Teléfono: no se pudo abrir Chrome. Indica dónde está con NAVEGADOR=<ruta>.\n${err.message.split("\n")[0]}`);
-  await server.close();
-  // Otro código de salida: el hook distingue "no se pudo revisar" de "algo falla".
-  process.exit(3);
-});
-try {
-  const url = server.resolvedUrls.local[0];
-  const runs = await Promise.allSettled([screens, colorGestures, carouselGestures, longCarousel, exporting].map((run) => run(browser, url)));
-  for (const r of runs) if (r.status === "rejected") failures.push(`se detuvo: ${r.reason.message.split("\n").slice(0, 4).join(" ")}`);
-} finally {
-  await browser.close();
-  await server.close();
-}
-
-if (failures.length) {
-  console.error(`Teléfono: ${failures.length} de ${total} revisiones fallan.\n${failures.map((f) => `  ✗ ${f}`).join("\n")}`);
-  process.exit(1);
-}
-console.log(`Teléfono: ${total} revisiones bien. Carga inicial: ${kb.toFixed(0)} KB.`);
-process.exit(0);
+await runAll("Teléfono", 4873, [screens, colorGestures, carouselGestures, longCarousel, exporting], () => ` Carga inicial: ${kb.toFixed(0)} KB.`);

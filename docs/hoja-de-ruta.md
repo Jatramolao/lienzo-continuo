@@ -94,6 +94,8 @@ Medido con el emulador del navegador integrado (geometría de los elementos), co
 
 **Lienzo del teléfono (ene 2027, medido en Chromium)**: el desplazamiento es el nativo y Konva dibuja solo las diapositivas cercanas, así que 20 diapositivas ocupan lo mismo que 5: 4,3 Mpx entre todos los lienzos de la página, lejos del límite de 16,7 Mpx de iOS. Con la CPU cuatro veces más lenta, deslizar y mover el dial dan una mediana de 17 ms por cuadro y pellizcar, 33 ms. Con 12 originales de 33 Mpx, la primera foto aparece a los 0,3 s (antes, a los 4 s, cuando estaban todas).
 
+**Recorridos completos (2 ene)**: `npm run recorridos` arma carruseles de principio a fin en teléfono y escritorio, y `src/recorridos.test.ts` prueba 2.000 secuencias al azar sobre el reparto. Encontraron dos errores que la revisión por partes no veía: al abrir varias fotos livianas seguidas, una de cada diez se liberaba recién llegada y quedaba en blanco; y al cambiar de Look y avanzar enseguida, el lienzo intentaba dibujar una copia ya liberada.
+
 **Controles automáticos**: `npm run telefono` abre la app en Chrome y comprueba que nada quede cortado, que los botones midan al menos 44 px, que la foto y el lienzo no pierdan pantalla, los gestos, Atrás, deshacer, el orden al compartir y el peso de la primera carga. Lo que Chrome no delata de un iPhone está en `src/phone/iphoneRules.ts`. No reemplaza la prueba en un teléfono.
 
 **Hallazgo técnico**: el tamaño del lienzo se mide con un `ResizeObserver`, que al girar el teléfono llega con retraso; se añadió también la medición en el evento `resize`.

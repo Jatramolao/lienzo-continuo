@@ -28,6 +28,7 @@ npm run dev      # http://localhost:5174
 npm test         # pruebas de las funciones puras
 npm run build    # comprueba tipos y genera dist/
 npm run telefono # abre la app en Chrome con pantallas y dedos de teléfono, y revisa tamaños y gestos
+npm run recorridos # arma carruseles completos en Chrome y compara lo exportado con lo que se veía
 ```
 
 ## Estructura
@@ -48,6 +49,8 @@ npm run telefono # abre la app en Chrome con pantallas y dedos de teléfono, y r
 | `src/desktop/` | Interfaz de escritorio y tablet: marco (`Shell`), lienzo (`Canvas`, con las cuentas de zoom en `view.ts`), bandeja (`Tray`), panel (`Panel`), Color y Exportar. |
 | `src/stageNodes.tsx` | Celdas y fotos sueltas en Konva, compartidas por ambas interfaces. |
 | `src/styles.css` | Tokens y controles compartidos. |
+| `scripts/recorridos.mjs` | Recorridos completos en teléfono y escritorio: ir y volver, agregar, quitar, llegar a 20 diapositivas, quedarse sin fotos y acciones al azar. Corre en GitHub en cada PR. Acepta nombres: `node scripts/recorridos.mjs escritorio azar7`. |
+| `scripts/navegador.mjs` | Lo que comparten las dos revisiones en navegador. |
 | `scripts/telefono.mjs` | Revisión de la versión de teléfono en un navegador: la corren GitHub en cada PR y el hook de cierre de Claude Code. |
 | `privacidad.html` | Política de privacidad: página aparte y sin JavaScript, con `src/privacidad.css`. |
 
