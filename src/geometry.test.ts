@@ -13,8 +13,11 @@ import {
   polygonArea,
   polygonBounds,
   rectPoints,
+  reshapeLayer,
   sliceWindows,
+  snapTurn,
   tracePolygon,
+  zoomPhoto,
   type Cell,
   type PathTarget,
   type Point,
@@ -284,4 +287,36 @@ test("la capa nueva queda centrada", () => {
   const l = centeredLayer("a", "x", 1000, 1000, canvas, "contain");
   assert.equal(l.x + (1000 * l.scale) / 2, canvas.width / 2);
   assert.equal(l.y + (1000 * l.scale) / 2, canvas.height / 2);
+});
+
+test("el zoom con dos dedos deja quieto lo que hay bajo ellos", () => {
+  const cell = { x: 100, y: 50, width: 400, height: 500 };
+  const photo = { ...newPhoto("a", 3000, 4000), zoom: 1.5 };
+  const at = { x: 180, y: 300 };
+  const under = (p: typeof photo) => {
+    const r = photoRectInCell(cell, p);
+    return { x: (at.x - r.x) / r.width, y: (at.y - r.y) / r.height };
+  };
+  const next = { ...photo, ...zoomPhoto(cell, photo, 2.5, at) };
+  assert.equal(next.zoom, 2.5);
+  assert.ok(Math.abs(under(next).x - under(photo).x) < 1e-9 && Math.abs(under(next).y - under(photo).y) < 1e-9);
+  // Alejar del todo nunca deja la celda descubierta.
+  assert.equal(zoomPhoto(cell, photo, 0.2, at, { x: 0, y: 0 }).zoom, 1);
+});
+
+test("escalar y girar una foto suelta desde su centro no la mueve", () => {
+  const layer = { id: "l", imageId: "x", naturalWidth: 1000, naturalHeight: 1500, x: 200, y: 100, scale: 0.5, rotation: 10 };
+  const center = (l: typeof layer) => {
+    const b = layerBounds(l);
+    return { x: b.x + b.width / 2, y: b.y + b.height / 2 };
+  };
+  const c = center(layer);
+  const next = { ...layer, ...reshapeLayer(layer, 0.8, 75, c) };
+  assert.ok(Math.hypot(center(next).x - c.x, center(next).y - c.y) < 1e-6);
+  const moved = { ...layer, ...reshapeLayer(layer, 0.8, 75, c, { x: c.x + 40, y: c.y - 20 }) };
+  assert.ok(Math.abs(center(moved).x - c.x - 40) < 1e-6 && Math.abs(center(moved).y - c.y + 20) < 1e-6);
+});
+
+test("el giro se queda en el ángulo recto más cercano", () => {
+  assert.deepEqual([3, -2, 88, 45, 359, 183, -180].map((d) => snapTurn(d)), [0, 0, 90, 45, 0, 180, 180]);
 });

@@ -10,6 +10,7 @@ Editor web gratuito para crear carruseles de Instagram con **continuidad entre d
 - Dos pasos: **1. Color** (foto en grande, 7 Looks de un toque, intensidad, brillo, halación y grano; mantener presionada la foto muestra el original) y **2. Carrusel** (el lienzo, con el color ya aplicado). El color se aplica también al exportar, sobre el original.
 - Plantillas de moda (Portada + detalles, Look + 2 detalles, Pasarela, Backstage → pasarela) y créditos (modelo, foto, diseño, evento) en la última diapositiva.
 - Las fotos que no caben en la plantilla quedan "sin ubicar", nunca encima de otras; en el panel Fotos (teléfono) o en la bandeja (escritorio) se cambian de lugar.
+- En el teléfono el lienzo manda: se recorre deslizando, un mapa muestra el carrusel completo y el panel se pliega. Una foto elegida se encuadra con un dedo y se acerca con dos (las sueltas, además, giran). Atrás cierra lo último que se abrió y lo que se quita se puede deshacer.
 - En escritorio ocupa toda la ventana: lienzo con zoom y desplazamiento, bandeja de fotos con arrastre y un panel que muestra solo lo que se puede hacer con lo elegido.
 - Exporta una imagen JPG por diapositiva, sueltas o en un .zip, o abre la hoja de compartir del móvil.
 - Salida a 1080 px de ancho (Instagram) o, como opción, en alta resolución a 2160 px (portafolio, impresión o archivo).
@@ -26,6 +27,8 @@ npm install
 npm run dev      # http://localhost:5174
 npm test         # pruebas de las funciones puras
 npm run build    # comprueba tipos y genera dist/
+npm run telefono # abre la app en Chrome con pantallas y dedos de teléfono, y revisa tamaños y gestos
+npm run recorridos # arma carruseles completos en Chrome y compara lo exportado con lo que se veía
 ```
 
 ## Estructura
@@ -42,10 +45,13 @@ npm run build    # comprueba tipos y genera dist/
 | `src/credits.ts` | Créditos: posición, tamaño y dibujo, compartidos por la vista previa y la exportación. |
 | `src/App.tsx` | Estado del carrusel y pasos. Las pantallas son `src/phone/` o `src/desktop/`. |
 | `src/ui.tsx` | Piezas de interfaz compartidas: marca, selector de formato y de plantillas, deslizador. |
-| `src/phone/` | Interfaz de teléfono (V2): Color, Carrusel, íconos y animaciones. |
+| `src/phone/` | Interfaz de teléfono: Color (`PhoneColor`), Carrusel (`PhoneCarousel`), lienzo (`PhoneCanvas`, con sus cuentas en `layout.ts`), mapa (`CarouselMap`), Exportar (`ExportSheet`) y sus estilos (`phone.css`). `iphoneRules.ts` lista lo que no funciona en iPhone. |
 | `src/desktop/` | Interfaz de escritorio y tablet: marco (`Shell`), lienzo (`Canvas`, con las cuentas de zoom en `view.ts`), bandeja (`Tray`), panel (`Panel`), Color y Exportar. |
 | `src/stageNodes.tsx` | Celdas y fotos sueltas en Konva, compartidas por ambas interfaces. |
-| `src/styles.css` | Tokens, controles compartidos y teléfono. |
+| `src/styles.css` | Tokens y controles compartidos. |
+| `scripts/recorridos.mjs` | Recorridos completos en teléfono y escritorio: ir y volver, agregar, quitar, llegar a 20 diapositivas, quedarse sin fotos y acciones al azar. Corre en GitHub en cada PR. Acepta nombres: `node scripts/recorridos.mjs escritorio azar7`. |
+| `scripts/navegador.mjs` | Lo que comparten las dos revisiones en navegador. |
+| `scripts/telefono.mjs` | Revisión de la versión de teléfono en un navegador: la corren GitHub en cada PR y el hook de cierre de Claude Code. |
 | `privacidad.html` | Política de privacidad: página aparte y sin JavaScript, con `src/privacidad.css`. |
 
 Para añadir una plantilla, agrega un objeto a `TEMPLATES` en `src/templates.ts`. Las pruebas comprueban automáticamente que cubra el lienzo sin huecos ni solapes.

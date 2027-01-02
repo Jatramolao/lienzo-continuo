@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { addPhotos, canDistribute, distribute, loosenPhoto, movePhoto, placedIndexes, removePhoto, spareIndexes, spreadLayers, type Photos } from "./arrange.ts";
+import { addPhotos, canDistribute, distribute, loosenPhoto, movePhoto, nextEmpty, placedIndexes, removePhoto, spareIndexes, spreadLayers, withoutImage, type Photos } from "./arrange.ts";
 import { layerBounds, sliceWindows } from "./geometry.ts";
 
 const src = (...ids: string[]) => ids.map((imageId) => ({ imageId, naturalWidth: 3000, naturalHeight: 4000 }));
@@ -85,4 +85,32 @@ test("sumar fotos sueltas de a una nunca tapa por completo a las anteriores", ()
     }
     layers = [...layers, added!];
   }
+});
+
+test("nextEmpty busca desde un espacio y da la vuelta", () => {
+  const photos = { ...fill(2, 2) }; // 0 y 1 ocupados
+  assert.equal(nextEmpty(photos, 4, 1), 2);
+  assert.equal(nextEmpty({ 2: photos[0]!, 3: photos[1]! }, 4, 2), 0);
+  assert.equal(nextEmpty(photos, 2), undefined);
+});
+
+test("abrir de a una reparte igual que todas juntas", () => {
+  const start = fill(2, 2);
+  const all = addPhotos(start, 4, src("a", "b", "c", "d"), 1).photos;
+  const one = src("a", "b", "c", "d").reduce((now, f, i) => addPhotos(now, 4, [f], i ? nextEmpty(now, 4, 1) : 1).photos, start);
+  assert.deepEqual(ids(one), ids(all));
+});
+
+test("sacar una foto del todo: su espacio lo ocupa la primera sin ubicar", () => {
+  const photos = fill(4, 2);
+  const after = withoutImage({ photos, layers: [] }, "f0", 2);
+  assert.deepEqual(ids(after.photos), { 0: "f2", 1: "f1", 2: "f3" });
+  assert.deepEqual(ids(photos), { 0: "f0", 1: "f1", 2: "f2", 3: "f3" }, "no toca el original: de ahí sale Deshacer");
+});
+
+test("sacar una foto del todo también quita sus copias sueltas", () => {
+  const loose = loosenPhoto({ photos: fill(2, 2), layers: [] }, 1, 2, sliceWindows("portrait", 2), newId);
+  const after = withoutImage({ ...loose, photos: { ...loose.photos, 1: fill(2, 2)[1]! } }, "f1", 2);
+  assert.deepEqual(ids(after.photos), { 0: "f0" });
+  assert.equal(after.layers.length, 0);
 });

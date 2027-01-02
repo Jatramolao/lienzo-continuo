@@ -39,7 +39,7 @@ export function CellNode({
   viewScale,
   onSelect,
   onPhotoChange,
-  lockUntilSelected = false,
+  listening = true,
   onOpenEmpty,
   selectColor = CANVAS.select,
 }: {
@@ -51,8 +51,8 @@ export function CellNode({
   viewScale: number;
   onSelect: () => void;
   onPhotoChange: (patch: Partial<Photo>) => void;
-  /** En el teléfono la foto solo se arrastra después de tocarla: antes, deslizar recorre el carrusel. */
-  lockUntilSelected?: boolean;
+  /** En el teléfono solo responde la foto elegida: sobre las demás, deslizar recorre el carrusel. */
+  listening?: boolean;
   /** Clic en un espacio vacío: el escritorio abre ahí el selector de archivos. */
   onOpenEmpty?: () => void;
   selectColor?: string;
@@ -67,7 +67,7 @@ export function CellNode({
   };
 
   return (
-    <Group x={rect.x} y={rect.y}>
+    <Group x={rect.x} y={rect.y} listening={listening}>
       <Group clipFunc={trace}>
         <KRect
           name={photo ? undefined : "empty"}
@@ -86,7 +86,7 @@ export function CellNode({
             y={p.y}
             width={p.width}
             height={p.height}
-            draggable={!lockUntilSelected || selected}
+            draggable
             onMouseDown={onSelect}
             onTouchStart={onSelect}
             onDragMove={(e) => {
@@ -131,7 +131,7 @@ export function LayerNode({
   selected,
   onSelect,
   onChange,
-  lockUntilSelected = false,
+  listening = true,
   framed = true,
 }: {
   layer: Layer;
@@ -139,7 +139,7 @@ export function LayerNode({
   selected: boolean;
   onSelect: () => void;
   onChange: (patch: Partial<Layer>) => void;
-  lockUntilSelected?: boolean;
+  listening?: boolean;
   /** Con `false` no dibuja los tiradores: quien la usa pone un `LayerFrame` más arriba. */
   framed?: boolean;
 }) {
@@ -157,7 +157,8 @@ export function LayerNode({
         scaleX={layer.scale}
         scaleY={layer.scale}
         rotation={layer.rotation}
-        draggable={!lockUntilSelected || selected}
+        draggable
+        listening={listening}
         onMouseDown={onSelect}
         onTouchStart={onSelect}
         onDragEnd={(e) => onChange({ x: e.target.x(), y: e.target.y() })}
@@ -171,8 +172,8 @@ export function LayerNode({
   );
 }
 
-/** Tiradores para escalar y girar una foto suelta. */
-export function LayerFrame({ layerId, color = CANVAS.select }: { layerId: string; color?: string }) {
+/** Tiradores para escalar y girar una foto suelta. `touch`: esquinas más grandes y sin giro, que va con dos dedos. */
+export function LayerFrame({ layerId, color = CANVAS.select, touch = false }: { layerId: string; color?: string; touch?: boolean }) {
   const ref = useRef<Konva.Transformer>(null);
   useEffect(() => {
     const node = ref.current?.getStage()?.findOne(`#${layerId}`);
@@ -184,13 +185,14 @@ export function LayerFrame({ layerId, color = CANVAS.select }: { layerId: string
     <Transformer
       ref={ref}
       keepRatio
-      rotateEnabled
+      rotateEnabled={!touch}
+      anchorStyleFunc={touch ? (anchor: Konva.Rect) => anchor.hitStrokeWidth(30) : undefined}
       enabledAnchors={["top-left", "top-right", "bottom-left", "bottom-right"]}
       borderStroke={color}
       borderStrokeWidth={2}
       anchorStroke={CANVAS.selectUnder}
       anchorFill={color}
-      anchorSize={11}
+      anchorSize={touch ? 14 : 11}
       anchorCornerRadius={2}
     />
   );

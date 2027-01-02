@@ -17,17 +17,21 @@ El repo es público: aquí no van datos de clientes, precios ni estrategia.
 - **El público no ve nombres de personas, películas ni marcas ajenas.** `ref` describe el look: sombras, luces, piel, contraste.
 - **La vista previa y la exportación usan el mismo camino** (`pipeline.ts`). El grano es determinista, así que lo que se ve es lo que se exporta.
 - **Las fotos nunca salen del dispositivo.** Sin servidor ni cuentas. Si cambia lo que se guarda o se envía, actualizar `privacidad.html` y su fecha en el mismo PR.
+- **El teléfono se revisa con `npm run telefono`**, que abre la app en Chrome con pantallas y dedos simulados. Si falla un tamaño o un gesto, se arregla la interfaz, no el umbral. Chrome no es un iPhone: lo que allá no funciona (`vh`, `:hover` al tocar, funciones que Safari no tiene) está en `src/phone/iphoneRules.ts`.
+- **Ninguna acción puede perder una foto.** `npm run recorridos` arma carruseles completos (ida y vuelta, 20 diapositivas, quedarse sin fotos, acciones al azar) con fotos de colores lisos, para saber cuál es cuál en lo exportado. Tarda cerca de un minuto: correrla al tocar `App.tsx`, `arrange.ts`, `images.ts` o la exportación.
+- **Una copia que ya se mostró se libera solo desde `images.ts`.** El lienzo puede tener un cuadro pendiente que todavía la usa, y una foto puede llegar entre que se dibuja y se limpia.
+- **En el lienzo del teléfono solo la foto elegida escucha toques** (`listening`): así deslizar sobre las demás recorre el carrusel. El `Stage` cubre solo las diapositivas cercanas; con uno del ancho completo, acercar una foto en un carrusel de 20 diapositivas se traba.
 - **Carga inicial bajo ~300 KB.** El motor de color se carga solo cuando hace falta.
 - `main` se publica solo en Vercel: cada cambio va en una rama con su PR.
 
 ## Antes de unir un PR
 
-1. Las pruebas de GitHub en verde (`.github/workflows/pruebas.yml`: `npm test` y `npm run build`).
+1. Las pruebas de GitHub en verde (`.github/workflows/pruebas.yml`: `npm test`, `npm run build`, la revisión de teléfono y los recorridos).
 2. `/code-review` sobre el PR. Además de errores, revisar que se cumplan las reglas de arriba.
 3. `/security-review` si el PR toca dependencias, `vercel.json`, privacidad o el manejo de las fotos.
 4. Juan prueba la vista previa y aprueba la unión.
 
-Dos hooks de Claude Code ayudan en el camino (`.claude/settings.json`): uno bloquea `ctx.filter` al editar `src/` y otro corre las pruebas al terminar si `src/` cambió.
+Dos hooks de Claude Code ayudan en el camino (`.claude/settings.json`): uno bloquea, al editar `src/`, lo que en iPhone falla sin avisar (`ctx.filter` y las reglas de `iphoneRules.ts`); el otro corre las pruebas y la revisión de teléfono al terminar, si algo cambió desde la última vez que pasaron. Para la segunda hace falta `npm install` y Chrome; sin ellos avisa y queda para GitHub.
 
 ## Color
 

@@ -30,9 +30,17 @@ export interface ImageEntry {
   graded?: { key: string; bitmap: ImageBitmap };
 }
 
+/**
+ * Libera una copia un momento después: el lienzo puede tener pendiente un cuadro que todavía la dibuja,
+ * y dibujar una copia liberada es un error que deja ese cuadro a medias.
+ */
+function retire(bitmap: ImageBitmap): void {
+  setTimeout(() => bitmap.close(), 300);
+}
+
 function release(e: ImageEntry): void {
-  e.preview.close();
-  e.graded?.bitmap.close();
+  retire(e.preview);
+  if (e.graded) retire(e.graded.bitmap);
   entries.delete(e.id);
 }
 
@@ -56,7 +64,7 @@ export function setGraded(id: string, key: string, bitmap: ImageBitmap): void {
     bitmap.close();
     return;
   }
-  e.graded?.bitmap.close();
+  if (e.graded) retire(e.graded.bitmap);
   e.graded = { key, bitmap };
 }
 

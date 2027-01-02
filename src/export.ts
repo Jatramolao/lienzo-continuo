@@ -60,6 +60,8 @@ export interface ExportInput {
   factor: ExportFactor;
   /** Para dejar de preparar si la persona cierra la ventana o cambia el tamaño. */
   signal?: AbortSignal;
+  /** Avance real, de 0 a 1. */
+  onProgress?: (done: number) => void;
 }
 
 const intersectsX = (a: Rect, window: Rect) => a.x < window.x + window.width && a.x + a.width > window.x;
@@ -72,9 +74,12 @@ const intersectsX = (a: Rect, window: Rect) => a.x < window.x + window.width && 
 export async function exportSlides(input: ExportInput): Promise<ExportedSlide[]> {
   const windows = sliceWindows(input.preset, input.slideCount);
   const times = captureTimes(windows.length);
-  if (input.factor === 1) return exportWindows(input, windows, 0, times);
+  if (input.factor === 1) return exportWindows(input, windows, 0, times, input.onProgress);
   const out: ExportedSlide[] = [];
-  for (const [i, win] of windows.entries()) out.push(...(await exportWindows(input, [win], i, [times[i]!])));
+  for (const [i, win] of windows.entries()) {
+    const part = input.onProgress && ((done: number) => input.onProgress!((i + done) / windows.length));
+    out.push(...(await exportWindows(input, [win], i, [times[i]!], part)));
+  }
   return out;
 }
 
@@ -84,7 +89,7 @@ export async function exportSlides(input: ExportInput): Promise<ExportedSlide[]>
  * las que toca y se libera: nunca hay dos originales decodificados a la vez, aunque una foto
  * panorámica cruce muchos cortes. `firstIndex` es la posición de la primera en el carrusel.
  */
-async function exportWindows(input: ExportInput, windows: Rect[], firstIndex: number, times: Date[]): Promise<ExportedSlide[]> {
+async function exportWindows(input: ExportInput, windows: Rect[], firstIndex: number, times: Date[], onProgress?: (done: number) => void): Promise<ExportedSlide[]> {
   const { layers, cells, cellRadius, preset, slideCount, background, color, credits, factor } = input;
   // El motor de color se carga solo si hay un Look elegido.
   const engine = color ? await import("./color/pipeline.ts") : null;
@@ -123,6 +128,11 @@ async function exportWindows(input: ExportInput, windows: Rect[], firstIndex: nu
     })),
   ];
 
+  // Cada foto cuenta como un paso y guardar cada diapositiva, como otro.
+  const steps = items.filter((item) => windows.some((win) => intersectsX(item.bounds, win))).length + windows.length;
+  let step = 0;
+  const advance = () => onProgress?.(++step / steps);
+
   try {
     for (const item of items) {
       if (input.signal?.aborted) throw new DOMException("Exportación cancelada", "AbortError");
@@ -142,6 +152,7 @@ async function exportWindows(input: ExportInput, windows: Rect[], firstIndex: nu
       } finally {
         original.close();
       }
+      advance();
     }
 
     if (credits && hasCredits(credits) && firstIndex + windows.length === slideCount) {
@@ -158,6 +169,7 @@ async function exportWindows(input: ExportInput, windows: Rect[], firstIndex: nu
         filename: `gafu_${String(firstIndex + i + 1).padStart(2, "0")}${factor === 1 ? "" : `_${canvas.width}`}.jpg`,
       });
       canvas.width = 0; // libera la memoria de la diapositiva ya codificada
+      advance();
     }
     return out;
   } finally {
@@ -174,7 +186,8 @@ export async function downloadSlides(slides: ExportedSlide[]): Promise<void> {
     document.body.appendChild(a);
     a.click();
     a.remove();
-    URL.revokeObjectURL(url);
+    // Safari empieza a leer el archivo después del clic: liberarlo en el acto puede cortar la descarga.
+    setTimeout(() => URL.revokeObjectURL(url), 30_000);
     if (i < slides.length - 1) await new Promise((r) => setTimeout(r, 300));
   }
 }

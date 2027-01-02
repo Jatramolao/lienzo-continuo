@@ -21,3 +21,7 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
+      # Revisa en un navegador lo recién compilado, con pantallas y dedos de teléfono.
+      - run: node scripts/telefono.mjs
+      # Arma carruseles completos: agrega, quita, va y vuelve, llega a 20 y compara lo exportado.
+      - run: node scripts/recorridos.mjs

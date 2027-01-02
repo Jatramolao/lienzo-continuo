@@ -175,14 +175,17 @@ export function Slider({
 const PHONE =
   "(max-width: 760px) and (orientation: portrait), (orientation: landscape) and (max-height: 540px) and (pointer: coarse)";
 
-export function useIsPhone(): boolean {
-  const [matches, setMatches] = useState(() => window.matchMedia(PHONE).matches);
+export const useIsPhone = () => useMedia(PHONE);
+
+/** ¿Se cumple esta consulta de medios? Se actualiza al girar o cambiar el tamaño. */
+export function useMedia(query: string): boolean {
+  const [matches, setMatches] = useState(() => window.matchMedia(query).matches);
   useEffect(() => {
-    const mq = window.matchMedia(PHONE);
+    const mq = window.matchMedia(query);
     const onChange = () => setMatches(mq.matches);
     mq.addEventListener("change", onChange);
     onChange();
     return () => mq.removeEventListener("change", onChange);
-  }, []);
+  }, [query]);
   return matches;
 }
